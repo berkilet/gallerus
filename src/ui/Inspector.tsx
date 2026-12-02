@@ -31,13 +31,14 @@ export async function autoLayoutActive(direction = layoutDirection()): Promise<v
   const store = app.activeTab().store;
   const sel = store.getState().selection;
   const n = await runAutoLayout(store, sel.length > 1 ? sel : null, direction);
-  app.showToast(n ? t('layout.done', { count: n }) : t('layout.nothing'));
+  // The animation shows the result; only "nothing happened" needs words.
+  if (!n) app.showToast(t('layout.nothing'));
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="insp-section">
-      <h3 className="insp-section__title">{title}</h3>
+      {title && <h3 className="insp-section__title">{title}</h3>}
       {children}
     </section>
   );
@@ -238,7 +239,7 @@ function ShapeTextSection({ store, el }: { store: DocStore; el: Exclude<Element,
     const tsv = (shape.cells ?? []).map((r) => r.join('\t')).join('\n');
     return (
       <Section title={t('lib.table')}>
-        <label className="insp-label">{t('insp.cells')}</label>
+        <label className="insp-label" title={t('insp.cellsHint')}>{t('insp.cells')}</label>
         <GestureText
           store={store}
           multiline
@@ -350,7 +351,6 @@ function CardSection({ store, el }: { store: DocStore; el: ShapeElement }) {
 }
 
 const INDEXED = new Set(['navbar', 'sidebar', 'tabs', 'pagination', 'menu']);
-const MULTI = new Set(['navbar', 'sidebar', 'tabs', 'breadcrumb', 'pagination', 'menu', 'list']);
 
 /** Wireframe component options: state, button style, value / active item, icon (SPEC 4.2). */
 function WireframeSection({ store, el }: { store: DocStore; el: ShapeElement }) {
@@ -391,7 +391,6 @@ function WireframeSection({ store, el }: { store: DocStore; el: ShapeElement }) 
           ))}
         </select>
       )}
-      {MULTI.has(c) && <p className="lib-note">{t('insp.items')}</p>}
     </Section>
   );
 }
@@ -446,7 +445,7 @@ function LayoutSection() {
     }
   };
   return (
-    <Section title={t('layout.run')}>
+    <Section>
       <Seg label={t('layout.run')} value={dir} onChange={choose} options={[{ v: 'DOWN', l: t('layout.down') }, { v: 'RIGHT', l: t('layout.right') }]} />
       <button className="btn btn--primary btn--small insp-layout" onClick={() => void autoLayoutActive(dir)} title={`${t('layout.run')} (Ctrl+Shift+L)`}>
         <LayoutGrid size={14} /> {t('layout.run')}
@@ -469,8 +468,6 @@ export function Inspector() {
     <aside className="side-panel side-panel--right" aria-label={t('insp.title')}>
       <div className="side-panel__head">{t('insp.title')}</div>
       <div className="side-panel__scroll">
-        {!els.length && <p className="lib-note">{t('insp.none')}</p>}
-        {els.length > 1 && <p className="lib-note">{t('insp.multi', { count: els.length })}</p>}
         {box && (
           <Section title={t('insp.position')}>
             <div className="insp-grid">

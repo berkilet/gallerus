@@ -64,7 +64,7 @@ export function ExportDialog() {
   const run = async () => {
     const app = useApp.getState();
     const { doc, selection } = tab.store.getState();
-    const ids = s.scope === 'selection' && selection.length ? selection : undefined;
+    const ids = hasSelection && s.scope === 'selection' ? selection : undefined;
     const bgChoice: BgChoice = s.format === 'jpg' && s.bg === 'transparent' ? 'white' : s.bg;
     const background: ExportBackground = bgChoice === 'custom' ? (s.customBg as ExportBackground) : bgChoice;
     const base = { theme: app.theme, ids, margin: s.margin, background, grid: s.grid };
@@ -104,13 +104,18 @@ export function ExportDialog() {
             <label>{L('export.format')}</label>
             <Seg label={L('export.format')} value={s.format} onChange={(format) => up({ format })} options={[{ v: 'png', l: 'PNG' }, { v: 'jpg', l: 'JPG' }, { v: 'pdf', l: 'PDF' }]} />
 
-            <label>{L('export.scope')}</label>
-            <Seg
-              label={L('export.scope')}
-              value={hasSelection ? s.scope : 'page'}
-              onChange={(scope) => up({ scope })}
-              options={[{ v: 'page', l: L('export.scope.page') }, ...(hasSelection ? [{ v: 'selection' as Scope, l: L('export.scope.selection') }] : [])]}
-            />
+            {/* Scope is only a choice when something is selected. */}
+            {hasSelection && (
+              <>
+                <label>{L('export.scope')}</label>
+                <Seg
+                  label={L('export.scope')}
+                  value={s.scope}
+                  onChange={(scope) => up({ scope })}
+                  options={[{ v: 'page', l: L('export.scope.page') }, { v: 'selection' as Scope, l: L('export.scope.selection') }]}
+                />
+              </>
+            )}
 
             {s.format !== 'pdf' && (
               <>

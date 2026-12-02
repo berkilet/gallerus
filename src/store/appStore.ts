@@ -104,7 +104,8 @@ export const useApp = create<AppState>((set, get) => ({
   toast: null,
   exportOpen: false,
   libraryOpen: readFlag('taslak.libraryOpen', true),
-  inspectorOpen: readFlag('taslak.inspectorOpen', true),
+  // The contextual toolbar is the main path; detailed settings open on demand.
+  inspectorOpen: readFlag('taslak.inspectorOpen', false),
 
   togglePanel(which) {
     const key = which === 'library' ? 'libraryOpen' : 'inspectorOpen';
@@ -216,7 +217,6 @@ export const useApp = create<AppState>((set, get) => ({
       const realPath = path.startsWith('download:') ? null : path;
       const title = realPath ? fileTitle(realPath) : tab.title;
       set((s) => ({ tabs: s.tabs.map((x) => (x.id === tab.id ? { ...x, path: realPath, title } : x)) }));
-      get().showToast(t('file.saved', { name: title }));
       return true;
     } catch (e) {
       get().showToast(t('file.saveFailed', { error: errorText(e) }), 'error');

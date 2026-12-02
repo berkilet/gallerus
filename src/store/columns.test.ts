@@ -77,3 +77,17 @@ describe('kanban columns', () => {
     expect(deserialize(serialize(store.getState().doc))).toEqual(store.getState().doc);
   });
 });
+
+describe('kanban columns – stale heights', () => {
+  it('re-fits a card whose content changed without a height update', () => {
+    const { store, cards } = board();
+    store.apply('x', (d) => {
+      const c = d.elements[cards[0]!.id] as ShapeElement;
+      c.labels = [{ text: 'Öncelikli', color: 'red' }];
+      c.due = '2025-03-14';
+    });
+    const a = get(store, cards[0]!.id);
+    const b = get(store, cards[1]!.id);
+    expect(b.y).toBeGreaterThanOrEqual(a.y + a.h + COLUMN_GAP);
+  });
+});

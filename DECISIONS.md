@@ -90,3 +90,14 @@ Format: **decision** — reason.
 - **Kanban columns** (`column`) are containers. A document normaliser (`store/columns.ts`, run after every change and at the end of every gesture, inside the same undo step) stacks the cards of each column by their top edge, makes them column-wide and grows the column — so dropping, reordering, moving between columns, adding, deleting and editing always leave the board tidy. While dragging, the target column is highlighted.
 - **"Kart ekle"** is always visible at the bottom of every column (it was hover-only first, but the column body lets the pointer through to the canvas so hover never fired — found in acceptance). Cards inside a column have no quick-add "+" (it overlapped "Kart ekle").
 - **Card mode**: library categories Kartlar / Pano (plain, checklist and labelled card, sticky note, column, 3-column board); tool rail and keys C = card (all modes), S = column.
+
+## UI/UX review (after Phase 5)
+Principle: everything needed to understand a control stays (labels, tooltips with shortcuts, icons); explanations the interface already makes obvious go.
+- Removed: inspector empty-state paragraph and "N items selected" line; the "one item per line" note for wireframe lists; the explanatory example in the library search ("Ara"); the duplicated "Otomatik düzenle" section title; the card-mode "comes in a later phase" note.
+- Removed success toasts that repeat what is visible: "Kaydedildi" (the tab's unsaved dot disappears) and "N öğe düzenlendi" (the layout animates). Kept: errors, "nothing to arrange", export done (the dialog closes, so confirmation is useful).
+- Export dialog: the "Kapsam" row only appears when there is a selection (a single-option choice is noise).
+- Table cells hint moved from a visible label to the label's tooltip.
+- Library labels shortened so they never truncate (e.g. "Buton", "İkincil buton", "Telefon", "Kanban", "Senkron"); labels may wrap to two lines instead of being cut. Card and wireframe thumbnails show their content so they are recognisable.
+- The inspector starts closed (contextual toolbar is the main path, SPEC 6.4); its state is remembered.
+- "Kart ekle" is always visible (subtle) instead of hover-only.
+- Fixes found during the review: card heights are always re-fitted inside columns (stale heights could overlap); Enter in the card title moves focus to the body synchronously (fast typing could land in the title); the remaining hard-coded UI strings ("Modüller", table hint) moved to i18n.

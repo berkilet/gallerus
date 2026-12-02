@@ -151,9 +151,11 @@ function CardEditorPanel({ store, card }: { store: DocStore; card: ShapeElement 
           setText(store, card.id, e.target.value.replace(/\n/g, ' '));
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && editor) {
             e.preventDefault();
-            editor?.commands.focus('end');
+            // Synchronous focus (TipTap's focus command is deferred): the next keystroke must land in the body.
+            editor.view.focus();
+            editor.commands.setTextSelection(editor.state.doc.content.size);
           }
         }}
       />

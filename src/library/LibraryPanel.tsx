@@ -30,7 +30,7 @@ const Thumb = memo(function Thumb({ item, theme }: { item: LibraryItem; theme: T
           <ConnectorSvg key={el.id} conn={{ ...el, text: '' }} route={computeRoute(el, doc)} theme={theme} />
         ) : (
           <g key={el.id} transform={`translate(${el.x} ${el.y})`}>
-            <ElementSvg el={el} theme={theme} hideText={el.type === 'shape' && el.shape !== 'wf' && el.w > 60} />
+            <ElementSvg el={el} theme={theme} hideText={el.type === 'shape' && el.shape !== 'wf' && el.shape !== 'card' && el.w > 60} />
           </g>
         ),
       )}

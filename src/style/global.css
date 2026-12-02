@@ -331,7 +331,7 @@ button:disabled:hover { background: transparent; }
 }
 .lib-tile:hover { background: var(--tk-surface-hover); border-color: var(--tk-border); color: var(--tk-text); }
 .lib-thumb { width: 60px; height: 40px; }
-.lib-tile__label { font-size: 11px; line-height: 1.2; text-align: center; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-tile__label { font-size: 11px; line-height: 1.25; text-align: center; max-width: 76px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .lib-note { margin: 8px 4px; color: var(--tk-text-muted); font-size: var(--tk-font-size-sm); line-height: 1.45; }
 
 .insp-section { padding: 10px 4px; border-bottom: 1px solid var(--tk-border); display: flex; flex-direction: column; gap: 8px; }

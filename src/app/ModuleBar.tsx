@@ -1,6 +1,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip';
 import type { ReactNode } from 'react';
 import type { ModuleEntry } from '../host/types';
+import { t } from '../i18n';
 import { moduleIcon } from './moduleIcons';
 
 export interface ModuleBarProps {
@@ -26,7 +27,7 @@ export interface ModuleBarProps {
 export function ModuleBar({ appName, appIcon, modules, position = 'right', onLaunch, menus, center, actions }: ModuleBarProps) {
   const shortcuts =
     modules.length > 0 ? (
-      <nav className="module-bar__section" aria-label="Modüller">
+      <nav className="module-bar__section" aria-label={t('modules.label')}>
         {modules.map((m) => {
           const Icon = moduleIcon(m.icon);
           return (

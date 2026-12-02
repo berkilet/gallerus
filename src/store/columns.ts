@@ -37,8 +37,11 @@ export function normalizeColumns(d: Draft): void {
       if (el.w !== w || el.rotation) {
         el.w = w;
         el.rotation = 0;
-        fitTextHeight(el);
       }
+      // Always fit cards to their content (also repairs stale heights from files edited elsewhere).
+      const h0 = el.h;
+      fitTextHeight(el);
+      if (el.h === h0) el.h = h0;
       const x = col.x + COLUMN_PAD;
       if (el.x !== x) el.x = x;
       if (el.y !== y) el.y = y;
