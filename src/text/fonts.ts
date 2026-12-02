@@ -1,0 +1,55 @@
+/**
+ * FontRegistry: the bundled font families (SPEC 6.2).
+ * - Screen: WOFF2 via @fontsource (latin + latin-ext so Turkish glyphs are covered), imported in styles/fonts.css.
+ * - PDF: the same families as TTF files (embedded by jsPDF in Phase 1).
+ * TextLayout must `await ensureFontsReady()` before measuring.
+ */
+import interRegular from '../assets/fonts/Inter_400Regular.ttf?url';
+import interMedium from '../assets/fonts/Inter_500Medium.ttf?url';
+import interBold from '../assets/fonts/Inter_700Bold.ttf?url';
+import serifRegular from '../assets/fonts/SourceSerif4_400Regular.ttf?url';
+import serifBold from '../assets/fonts/SourceSerif4_700Bold.ttf?url';
+import monoRegular from '../assets/fonts/JetBrainsMono_400Regular.ttf?url';
+import monoBold from '../assets/fonts/JetBrainsMono_700Bold.ttf?url';
+import caveatRegular from '../assets/fonts/Caveat_400Regular.ttf?url';
+import caveatBold from '../assets/fonts/Caveat_700Bold.ttf?url';
+
+export type FontKey = 'inter' | 'serif' | 'mono' | 'hand';
+export type FontWeight = 400 | 500 | 700;
+
+export interface FontFamilyDef {
+  key: FontKey;
+  /** CSS font-family name. */
+  css: string;
+  /** TTF URLs by weight (used for PDF embedding). */
+  ttf: Partial<Record<FontWeight, string>>;
+}
+
+export const FONT_FAMILIES: Record<FontKey, FontFamilyDef> = {
+  inter: { key: 'inter', css: 'Inter', ttf: { 400: interRegular, 500: interMedium, 700: interBold } },
+  serif: { key: 'serif', css: 'Source Serif 4', ttf: { 400: serifRegular, 700: serifBold } },
+  mono: { key: 'mono', css: 'JetBrains Mono', ttf: { 400: monoRegular, 700: monoBold } },
+  hand: { key: 'hand', css: 'Caveat', ttf: { 400: caveatRegular, 700: caveatBold } },
+};
+
+/** Turkish-specific characters; loading them forces the latin-ext subset to be fetched. */
+export const TURKISH_SAMPLE = 'çÇğĞıİöÖşŞüÜ';
+
+let ready: Promise<void> | null = null;
+
+/** Loads every bundled family/weight (including Turkish glyph subsets) and waits for `document.fonts.ready`. */
+export function ensureFontsReady(): Promise<void> {
+  if (ready) return ready;
+  ready = (async () => {
+    if (typeof document === 'undefined' || !document.fonts) return;
+    const jobs: Promise<unknown>[] = [];
+    for (const fam of Object.values(FONT_FAMILIES)) {
+      for (const w of Object.keys(fam.ttf)) {
+        jobs.push(document.fonts.load(`${w} 16px "${fam.css}"`, 'Aa' + TURKISH_SAMPLE));
+      }
+    }
+    await Promise.allSettled(jobs);
+    await document.fonts.ready;
+  })();
+  return ready;
+}

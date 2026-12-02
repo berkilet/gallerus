@@ -1,0 +1,7 @@
+{
+  "position": "right",
+  "modules": [
+    { "id": "notepad", "name": "Not Defteri", "icon": "notebook", "command": "notepad.exe", "args": [] },
+    { "id": "calc", "name": "Hesap Makinesi", "icon": "calculator", "command": "calc.exe", "args": [] }
+  ]
+}
