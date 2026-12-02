@@ -358,3 +358,36 @@ button:disabled:hover { background: transparent; }
 .insp-layout { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .btn--small { height: 28px; padding: 0 10px; font-size: var(--tk-font-size-sm); display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; }
 .icon-btn[aria-pressed='true'] svg { color: var(--tk-accent); }
+
+/* ---- Cards ---- */
+.card-check { position: absolute; width: 20px; height: 20px; border-radius: 5px; cursor: pointer; pointer-events: auto; }
+.card-check:hover { background: var(--tk-accent-soft); }
+.column-add {
+  position: absolute; height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 10px;
+  border: 0; border-radius: var(--tk-radius-md); background: transparent; color: var(--tk-text-muted);
+  font: inherit; font-size: var(--tk-font-size-sm); cursor: pointer; pointer-events: auto;
+  transition: background var(--tk-motion-fast) var(--tk-motion-ease), color var(--tk-motion-fast) var(--tk-motion-ease);
+}
+.column-add:hover { background: rgba(127, 127, 127, 0.12); color: var(--tk-text); }
+.card-editor {
+  position: absolute; z-index: 9; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px 14px;
+  background: var(--tk-surface); color: var(--tk-text); border: 1px solid var(--tk-border); border-radius: 10px;
+  box-shadow: 0 12px 32px var(--tk-shadow), 0 0 0 2px var(--tk-accent-soft); animation: fade-in var(--tk-motion-fast) var(--tk-motion-ease);
+}
+.ce-title { border: 0; outline: none; resize: none; overflow: hidden; background: transparent; color: var(--tk-text); font: 700 15px/1.4 var(--tk-font-ui); padding: 0; }
+.ce-title::placeholder { color: var(--tk-text-muted); font-weight: 500; }
+.ce-toolbar { display: flex; align-items: center; gap: 1px; padding-bottom: 6px; border-bottom: 1px solid var(--tk-border); }
+.ce-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 26px; border: 0; border-radius: var(--tk-radius-sm); background: transparent; color: var(--tk-text-muted); cursor: pointer; }
+.ce-btn:hover { background: var(--tk-surface-hover); color: var(--tk-text); }
+.ce-btn[aria-pressed='true'] { background: var(--tk-accent-soft); color: var(--tk-accent); }
+.ce-link { height: 28px; }
+.ce-body .ProseMirror { outline: none; min-height: 48px; max-height: 360px; overflow-y: auto; font: 13px/1.4 var(--tk-font-ui); user-select: text; -webkit-user-select: text; }
+.ce-body .ProseMirror p { margin: 0 0 4px; }
+.ce-body .ProseMirror ul, .ce-body .ProseMirror ol { margin: 0 0 4px; padding-left: 18px; }
+.ce-body .ProseMirror ul[data-type='taskList'] { list-style: none; padding-left: 0; }
+.ce-body .ProseMirror ul[data-type='taskList'] li { display: flex; gap: 8px; align-items: flex-start; }
+.ce-body .ProseMirror ul[data-type='taskList'] li > label { margin-top: 2px; }
+.ce-body .ProseMirror ul[data-type='taskList'] li > label input { accent-color: var(--tk-accent); }
+.ce-body .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div { color: var(--tk-text-muted); text-decoration: line-through; }
+.ce-body .ProseMirror a { color: var(--tk-accent); }
+.insp-color { width: 84px; height: 28px; flex: none; }

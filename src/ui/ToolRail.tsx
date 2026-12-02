@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import {
-  Circle, Cloud, Diamond, Image as ImageIcon, MoveUpRight, RectangleEllipsis, TextCursorInput, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
+  Circle, Cloud, Columns3, Diamond, Image as ImageIcon, SquareKanban, MoveUpRight, RectangleEllipsis, TextCursorInput, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
   StickyNote, Triangle, Type, type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -39,6 +39,17 @@ const WIREFRAME: ToolDef[] = [
   { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
 ];
 
+/** Card mode: cards and kanban columns. */
+const CARDS: ToolDef[] = [
+  { tool: 'select', icon: MousePointer2, label: 'tool.select', key: 'V' },
+  { tool: 'hand', icon: Hand, label: 'tool.hand', key: 'H' },
+  { tool: 'card', icon: SquareKanban, label: 'card.plain', key: 'C' },
+  { tool: 'column', icon: Columns3, label: 'card.column', key: 'S' },
+  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
+  { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
+];
+
 const MORE: ToolDef[] = [
   { tool: 'roundRect', icon: RectangleHorizontal, label: 'shape.roundRect' },
   { tool: 'triangle', icon: Triangle, label: 'shape.triangle' },
@@ -52,7 +63,7 @@ const MORE: ToolDef[] = [
 export function ToolRail() {
   const { tool, setTool } = useTool();
   const mode = useApp((s) => s.mode);
-  const main = mode === 'wireframe' ? WIREFRAME : MAIN;
+  const main = mode === 'wireframe' ? WIREFRAME : mode === 'card' ? CARDS : MAIN;
   const [open, setOpen] = useState(false);
   const moreActive = MORE.some((m) => m.tool === tool);
   const btn = (d: ToolDef) => (

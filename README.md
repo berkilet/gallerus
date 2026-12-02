@@ -3,7 +3,7 @@
 Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
 The project brief is in [SPEC.md](SPEC.md); design decisions in [DECISIONS.md](DECISIONS.md); host-launcher integration in [INTEGRATION.md](INTEGRATION.md).
 
-**Status:** Phase 4 (wireframe mode) complete.
+**Status:** Phase 5 (card mode) complete.
 
 ## Requirements
 - Node.js LTS (22+), npm
@@ -45,6 +45,9 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 | Alt while dragging an arrow end | Do not snap to shapes |
 | Double-click empty canvas | New rounded box, typing immediately |
 | Drag from the left library (or click a tile) | Insert flowchart / general / swimlane / org / mind map / sequence elements |
+| C / S (card mode) | Card / kanban column |
+| Double-click a card | Card editor (title, bold, italic, underline, lists, checklist, link) |
+| Click a checklist box on a card | Toggle it |
 | Wireframe mode: B / I / X / O | Button / text input / image placeholder / avatar |
 | Ctrl+Shift+L | Auto layout (selection of 2+ or whole page; direction in the inspector) |
 | Tab / Enter on a mind-map node | Add child / sibling (also while typing) |

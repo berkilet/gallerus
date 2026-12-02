@@ -136,6 +136,10 @@ export function shapeOutline(kind: ShapeKind, w: number, h: number): string {
       return roundedRect(w, h, Math.min(28, w / 12));
     case 'wf':
       return roundedRect(w, h, CORNER_RADIUS);
+    case 'card':
+      return roundedRect(w, h, 8);
+    case 'column':
+      return roundedRect(w, h, 10);
     case 'rect':
       return roundedRect(w, h, CORNER_RADIUS);
     case 'roundRect':
@@ -243,6 +247,10 @@ export function textBox(kind: ShapeKind | 'text', w: number, h: number): Rect {
       return box(0, 0, w, 0);
     case 'wf':
       return box(8, 4, w - 16, h - 8);
+    case 'card':
+      return box(14, 14, w - 28, 22);
+    case 'column':
+      return box(14, 12, w - 80, 24);
     default:
       return box(PAD_X, PAD_Y, w - 2 * PAD_X, h - 2 * PAD_Y);
   }

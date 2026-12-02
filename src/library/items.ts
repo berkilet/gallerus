@@ -7,10 +7,12 @@ import { createConnector, createShape, createText, freeEnd } from '../model/defa
 import type { Point } from '../model/geometry';
 import type { ConnectorElement, Element, ElementStyle, ShapeElement, ShapeKind, WfComponent } from '../model/types';
 import { createWf } from '../model/wireframe';
+import type { RichDoc } from '../model/rich';
+import { fitTextHeight } from '../store/commands';
 
-export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback';
+export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback' | 'cards' | 'board';
 /** Library mode a category belongs to (the mode switcher picks the visible set). */
-export type LibraryMode = 'diagram' | 'wireframe';
+export type LibraryMode = 'diagram' | 'wireframe' | 'card';
 export const CATEGORIES: { id: CategoryId; label: MessageKey; mode: LibraryMode }[] = [
   { id: 'flowchart', label: 'lib.cat.flowchart', mode: 'diagram' },
   { id: 'general', label: 'lib.cat.general', mode: 'diagram' },
@@ -23,6 +25,8 @@ export const CATEGORIES: { id: CategoryId; label: MessageKey; mode: LibraryMode 
   { id: 'wfForm', label: 'lib.cat.wfForm', mode: 'wireframe' },
   { id: 'wfContent', label: 'lib.cat.wfContent', mode: 'wireframe' },
   { id: 'wfFeedback', label: 'lib.cat.wfFeedback', mode: 'wireframe' },
+  { id: 'cards', label: 'lib.cat.cards', mode: 'card' },
+  { id: 'board', label: 'lib.cat.board', mode: 'card' },
 ];
 
 export interface LibraryItem {
@@ -140,7 +144,59 @@ export const LIBRARY: LibraryItem[] = [
   wf('wfFeedback', 'alert', 'wf.alert', 'toast uyarı alert bildirim'),
   wf('wfFeedback', 'progress', 'wf.progress', 'ilerleme progress yükleniyor'),
   wf('wfFeedback', 'tooltip', 'wf.tooltip', 'tooltip ipucu'),
+
+  // Cards (SPEC 4.3)
+  { id: 'card-plain', category: 'cards', label: 'card.plain', keywords: 'kart card görev task', create: card({ text: 'Yeni görev' }) },
+  {
+    id: 'card-checklist',
+    category: 'cards',
+    label: 'card.checklist',
+    keywords: 'kart checklist yapılacaklar todo liste',
+    create: card({ text: 'Hazırlık', body: todo([['Belgeleri topla', true], ['Taslağı gözden geçir', false], ['Onaya gönder', false]]) }),
+  },
+  {
+    id: 'card-labels',
+    category: 'cards',
+    label: 'card.labeled',
+    keywords: 'kart etiket label öncelik tarih kişi',
+    create: card({ text: 'Müşteri görüşmesi', labels: [{ text: 'Öncelikli', color: 'red' }, { text: 'Satış', color: 'blue' }], due: '2025-03-14', assignee: 'Ayşe Yılmaz', stripe: true, style: { color: 'red' } as ShapeElement['style'] }),
+  },
+  { id: 'card-note', category: 'cards', label: 'shape.sticky', keywords: 'not yapışkan sticky', create: shape('sticky') },
+  { id: 'board-column', category: 'board', label: 'card.column', keywords: 'sütun kolon column liste kanban', create: (at) => [createShape('column', at.x, at.y, { text: 'Sütun' })] },
+  { id: 'board-kanban', category: 'board', label: 'card.board', keywords: 'kanban pano board 3 sütun', create: board },
 ];
+
+function todo(items: [string, boolean][]): RichDoc {
+  return [{ type: 'todo', items: items.map(([text, checked]) => ({ checked, content: [{ text }] })) }];
+}
+
+/** A card sized to its content. */
+function card(patch: Partial<ShapeElement>) {
+  return (at: Point) => {
+    const c = createShape('card', at.x, at.y, patch);
+    fitTextHeight(c);
+    c.y = Math.round(at.y - c.h / 2);
+    return [c];
+  };
+}
+
+/** Three columns with a few cards (the cards are placed inside; the board normaliser stacks them). */
+function board(at: Point): Element[] {
+  const titles: [string, ShapeElement['style']['color']][] = [['Yapılacak', 'gray'], ['Devam ediyor', 'blue'], ['Tamamlandı', 'green']];
+  const out: Element[] = [];
+  titles.forEach(([title, color], i) => {
+    const col = createShape('column', at.x - 336 + i * 320, at.y, { text: title, style: { color } as ShapeElement['style'] });
+    col.y = Math.round(at.y - 200);
+    out.push(col);
+    const sample = [['Gereksinimleri topla'], ['Taslak sözleşme'], ['Onay toplantısı']][i]!;
+    sample.forEach((t, k) => {
+      const c = createShape('card', col.x + col.w / 2, col.y + 80 + k * 120, { text: t, parentId: col.id });
+      fitTextHeight(c);
+      out.push(c);
+    });
+  });
+  return out;
+}
 
 function wf(category: CategoryId, component: WfComponent, label: MessageKey, keywords: string, patch: Partial<ShapeElement> = {}, id = `wf-${component}`): LibraryItem {
   return { id, category, label, keywords: `wireframe ${keywords}`, create: (at) => [createWf(component, at.x, at.y, patch)] };

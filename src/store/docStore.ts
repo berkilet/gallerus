@@ -51,7 +51,14 @@ export interface DocStore extends StoreApi<DocState> {
 const HISTORY_LIMIT = 300;
 let entrySeq = 0;
 
-export function createDocStore(doc: TaslakDocument): DocStore {
+/** Keeps derived layout consistent after every change (kanban columns). Skipped while a gesture is in progress. */
+export type Normalizer = (doc: Draft<TaslakDocument>) => void;
+let defaultNormalizer: Normalizer | null = null;
+export function setDefaultNormalizer(n: Normalizer | null): void {
+  defaultNormalizer = n;
+}
+
+export function createDocStore(doc: TaslakDocument, normalize: Normalizer | null = defaultNormalizer): DocStore {
   const store = createStore<DocState>(() => ({
     doc,
     selection: [],
@@ -76,7 +83,11 @@ export function createDocStore(doc: TaslakDocument): DocStore {
   const api: DocStore = {
     ...store,
     apply(label, recipe) {
-      const [next, patches, inverse] = produceWithPatches(store.getState().doc, recipe);
+      const inGesture = gesture !== null;
+      const [next, patches, inverse] = produceWithPatches(store.getState().doc, (d) => {
+        recipe(d);
+        if (normalize && !inGesture) normalize(d);
+      });
       if (patches.length === 0) return;
       store.setState((s) => ({ doc: next, selection: pruneSelection(next, s.selection) }));
       if (gesture) {
@@ -90,6 +101,15 @@ export function createDocStore(doc: TaslakDocument): DocStore {
     },
     endGesture() {
       const g = gesture;
+      if (g && normalize) {
+        // Final tidy-up (e.g. a card dropped into a column snaps into place) as part of the same step.
+        const [next, patches, inverse] = produceWithPatches(store.getState().doc, (d) => normalize(d));
+        if (patches.length) {
+          store.setState((s) => ({ doc: next, selection: pruneSelection(next, s.selection) }));
+          g.patches.push(...patches);
+          g.inverse = [...inverse, ...g.inverse];
+        }
+      }
       gesture = null;
       if (g && g.patches.length) push(g);
     },

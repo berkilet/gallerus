@@ -11,7 +11,7 @@ import type { Element, Rect, TaslakDocument } from '../model/types';
 import { ElementSvg } from '../shapes/ElementSvg';
 import type { ThemeName } from '../style/palette';
 import { tokens } from '../style/tokens';
-import { FONT_FAMILIES, effectiveWeight, type FontKey, type FontWeight } from '../text/fonts';
+import { FONT_FAMILIES, effectiveWeight, hasItalic, type FontKey, type FontWeight } from '../text/fonts';
 import { loadFont, toBase64 } from './fontData';
 
 export type ExportBackground = 'transparent' | 'white' | 'theme' | `#${string}`;
@@ -29,8 +29,8 @@ export interface SvgExport {
   svg: string;
   width: number;
   height: number;
-  /** Fonts (family + weight) actually used by the exported text. */
-  fonts: { font: FontKey; weight: FontWeight }[];
+  /** Fonts (family + weight + style) actually used by the exported text. */
+  fonts: UsedFont[];
 }
 
 const DOT_GAP = 24;
@@ -42,6 +42,12 @@ export function exportElements(doc: TaslakDocument, ids?: string[]): Element[] {
   if (!ids) return all;
   const set = new Set(ids);
   return all.filter((e) => set.has(e.id));
+}
+
+function countChildren(doc: TaslakDocument, id: string): number {
+  let n = 0;
+  for (const e of Object.values(doc.elements)) if (e.parentId === id) n++;
+  return n;
 }
 
 /** Caps and labels extend a little beyond a connector's route. */
@@ -63,19 +69,27 @@ export function backgroundColor(bg: ExportBackground, theme: ThemeName): string 
   return bg;
 }
 
+export interface UsedFont {
+  font: FontKey;
+  weight: FontWeight;
+  italic?: boolean;
+}
+
 const FAMILY_KEY = new Map(Object.values(FONT_FAMILIES).map((f) => [f.css, f.key]));
 
 /**
  * Fonts actually used by the rendered SVG (family + weight of every <text>). Components may draw text at other
  * weights than their style says (button labels, card titles…), so the markup — not the model — is the source.
  */
-export function usedFonts(svgMarkup: string): { font: FontKey; weight: FontWeight }[] {
-  const seen = new Map<string, { font: FontKey; weight: FontWeight }>();
-  for (const m of svgMarkup.matchAll(/<text\b[^>]*?font-family="([^"]+)"[^>]*?font-weight="(\d+)"/g)) {
-    const font = FAMILY_KEY.get(m[1]!);
+export function usedFonts(svgMarkup: string): UsedFont[] {
+  const seen = new Map<string, UsedFont>();
+  for (const m of svgMarkup.matchAll(/<text\b([^>]*)>/g)) {
+    const attrs = m[1]!;
+    const font = FAMILY_KEY.get(/font-family="([^"]+)"/.exec(attrs)?.[1] ?? '');
     if (!font) continue;
-    const weight = effectiveWeight(font, Number(m[2]) as FontWeight);
-    seen.set(`${font}-${weight}`, { font, weight });
+    const italic = /font-style="italic"/.test(attrs) && hasItalic(font);
+    const weight = effectiveWeight(font, Number(/font-weight="(\d+)"/.exec(attrs)?.[1] ?? 400) as FontWeight, italic);
+    seen.set(`${font}-${weight}${italic ? 'i' : ''}`, italic ? { font, weight, italic } : { font, weight });
   }
   return [...seen.values()];
 }
@@ -111,7 +125,7 @@ export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = 
           key={el.id}
           transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}
         >
-          <ElementSvg el={el} theme={opts.theme} />
+          <ElementSvg el={el} theme={opts.theme} childCount={el.type === 'shape' && el.shape === 'column' ? countChildren(doc, el.id) : undefined} />
         </g>
         ),
       )}
@@ -125,11 +139,11 @@ export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = 
 }
 
 /** @font-face rules with base64 TTF data so an SVG <img> renders with the exact app fonts. */
-export async function fontFaceCss(fonts: { font: FontKey; weight: FontWeight }[]): Promise<string> {
+export async function fontFaceCss(fonts: UsedFont[]): Promise<string> {
   const rules = await Promise.all(
-    fonts.map(async ({ font, weight }) => {
-      const b64 = toBase64(await loadFont(font, weight));
-      return `@font-face{font-family:"${FONT_FAMILIES[font].css}";font-weight:${weight};font-style:normal;src:url(data:font/ttf;base64,${b64}) format("truetype");}`;
+    fonts.map(async ({ font, weight, italic }) => {
+      const b64 = toBase64(await loadFont(font, weight, italic));
+      return `@font-face{font-family:"${FONT_FAMILIES[font].css}";font-weight:${weight};font-style:${italic ? 'italic' : 'normal'};src:url(data:font/ttf;base64,${b64}) format("truetype");}`;
     }),
   );
   return rules.join('');

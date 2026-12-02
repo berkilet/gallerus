@@ -9,6 +9,7 @@ import { elementTextBox } from '../shapes/outline';
 import { fontSpecOf } from '../shapes/ElementSvg';
 import { layoutText } from '../text/layout';
 import { tableRows } from '../shapes/special';
+import { cardLayout } from '../shapes/card';
 import type { DocStore } from './docStore';
 
 export function maxZ(doc: TaslakDocument): number {
@@ -137,6 +138,10 @@ export function fitTextHeight(el: Element): void {
   }
   if (kind === 'wf' && el.type === 'shape' && (el.component === 'heading' || el.component === 'paragraph')) {
     el.h = Math.max(Math.ceil(spec.size * 1.4), Math.ceil(layoutText(el.text || ' ', spec, el.w).height));
+    return;
+  }
+  if (kind === 'card' && el.type === 'shape') {
+    el.h = cardLayout(el).height;
     return;
   }
   if (kind === 'table' && el.type === 'shape') {

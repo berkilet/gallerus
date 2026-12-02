@@ -9,7 +9,10 @@ import { ensureFontsReady } from '../text/fonts';
 import { createBestMeasurer, setMeasurer } from '../text/layout';
 import { applyTheme, isThemePref, resolveTheme, type ThemePref } from '../style/theme';
 import type { ChromeTheme } from '../style/tokens';
-import { createDocStore, type DocStore } from './docStore';
+import { createDocStore, setDefaultNormalizer, type DocStore } from './docStore';
+import { normalizeColumns } from './columns';
+
+setDefaultNormalizer(normalizeColumns);
 
 export type Mode = 'diagram' | 'wireframe' | 'card';
 

@@ -51,9 +51,8 @@ export function LibraryPanel() {
   const theme = useApp((s) => s.theme);
   const mode = useApp((s) => s.mode);
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>(() => ({ flowchart: true, general: true, wfFrames: true, wfForm: true, wfNav: true, wfContent: true, wfFeedback: true, ...loadOpen() }));
-  // Card mode gets its own library in phase 5; until then it shows the diagram set.
-  const libMode = mode === 'wireframe' ? 'wireframe' : 'diagram';
+  const [open, setOpen] = useState<Record<string, boolean>>(() => ({ flowchart: true, general: true, wfFrames: true, wfForm: true, wfNav: true, wfContent: true, wfFeedback: true, cards: true, board: true, ...loadOpen() }));
+  const libMode = mode;
   const results = useMemo(() => searchLibrary(query, t), [query]);
   const toggle = (id: CategoryId) => {
     const next = { ...open, [id]: !open[id] };
@@ -91,7 +90,6 @@ export function LibraryPanel() {
         <input className="lib-search__input" value={query} placeholder={t('lib.search')} onChange={(e) => setQuery(e.target.value)} aria-label={t('lib.search')} />
       </div>
       <div className="side-panel__scroll">
-        {mode === 'card' && !query && <p className="lib-note">{t('lib.otherMode')}</p>}
         {query ? (
           results.length ? <div className="lib-grid">{results.map(tile)}</div> : <p className="lib-note">{t('lib.empty')}</p>
         ) : (

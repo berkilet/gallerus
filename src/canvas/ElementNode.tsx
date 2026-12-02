@@ -3,9 +3,13 @@ import { Plus } from 'lucide-react';
 import { memo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
 import { anchorPoint, SIDES } from '../connectors/anchors';
-import { boundEnd, createConnector, isContainerKind } from '../model/defaults';
+import { boundEnd, createConnector, createShape, isContainerKind } from '../model/defaults';
+import { checkboxHits, COLUMN_FOOTER, COLUMN_PAD } from '../shapes/card';
+import { t } from '../i18n';
+import { fitTextHeight } from '../store/commands';
+import { setEditIntent } from './tools';
 import { deviceContent, FRAME_TITLE, LANE_HEADER, POOL_HEADER } from '../shapes/outline';
-import type { BoxElement, Side } from '../model/types';
+import type { BoxElement, ShapeElement, Side } from '../model/types';
 import { addElements } from '../store/commands';
 import { ElementSvg } from '../shapes/ElementSvg';
 import { resolveColors } from '../style/resolve';
@@ -142,6 +146,7 @@ function ContainerGrips({ el }: { el: BoxElement }) {
   if (kind === 'frame') bands.push({ left: 0, top: -FRAME_TITLE, width: Math.max(80, el.w * 0.5), height: FRAME_TITLE });
   if (kind === 'groupBox') bands.push({ left: 0, top: 0, width: el.w, height: 28 });
   if (kind === 'wfBrowser') bands.push({ left: 0, top: 0, width: el.w, height: 40 });
+  if (kind === 'column') bands.push({ left: 0, top: 0, width: el.w, height: 44 });
   if (kind === 'wfPhone' || kind === 'wfTablet') {
     const c = deviceContent(kind, el.w, el.h);
     bands.push({ left: 0, top: 0, width: el.w, height: c.y }, { left: 0, top: c.y + c.h, width: el.w, height: el.h - c.y - c.h });
@@ -156,6 +161,57 @@ function ContainerGrips({ el }: { el: BoxElement }) {
   );
 }
 
+/** Clickable checklist boxes on a card: toggling does not open the editor. */
+function CardChecks({ el }: { el: ShapeElement }) {
+  const store = useDocStore();
+  return (
+    <>
+      {checkboxHits(el).map((h) => (
+        <div
+          key={`${h.block}-${h.item}`}
+          className="card-check nodrag nopan"
+          style={{ left: h.x, top: h.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            store.apply('Checklist', (d) => {
+              const c = d.elements[el.id];
+              const b = c?.type === 'shape' ? c.body?.[h.block] : undefined;
+              if (b?.type === 'todo' && b.items[h.item]) b.items[h.item]!.checked = !b.items[h.item]!.checked;
+              if (c) fitTextHeight(c);
+            });
+          }}
+        />
+      ))}
+    </>
+  );
+}
+
+/** "Kart ekle" at the bottom of a kanban column. */
+function AddCardButton({ col }: { col: ShapeElement }) {
+  const store = useDocStore();
+  return (
+    <button
+      className="column-add nodrag nopan"
+      style={{ left: COLUMN_PAD, top: col.h - COLUMN_FOOTER + 8, width: col.w - 2 * COLUMN_PAD }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        const card = createShape('card', col.x + col.w / 2, col.y + col.h + 1000, { text: '', parentId: col.id });
+        store.beginGesture('Kart ekle');
+        addElements(store, [card], 'Kart ekle');
+        store.endGesture();
+        setEditIntent({ type: 'end' });
+        store.setSelection([card.id]);
+        store.setEditing(card.id);
+        useInteraction.getState().markFresh([card.id]);
+      }}
+    >
+      <Plus size={14} /> {t('card.add')}
+    </button>
+  );
+}
+
 /** React Flow node wrapper around the shared SVG element component. */
 export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps) {
   const el = useDoc((s) => s.doc.elements[id]);
@@ -166,23 +222,39 @@ export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps
   const target = useStore(useInteraction, (s) => (s.connectTarget?.elementId === id ? s.connectTarget : null));
   const connecting = useStore(useInteraction, (s) => s.connecting);
   const fresh = useStore(useInteraction, (s) => s.fresh.has(id));
+  const dropTarget = useStore(useInteraction, (s) => s.dropTarget === id);
+  const inColumn = useDoc((s) => {
+    const p = s.doc.elements[id]?.parentId;
+    const parent = p ? s.doc.elements[p] : undefined;
+    return parent?.type === 'shape' && parent.shape === 'column';
+  });
+  const childCount = useDoc((s) => {
+    const e = s.doc.elements[id];
+    if (!e || e.type !== 'shape' || e.shape !== 'column') return 0;
+    let n = 0;
+    for (const x of Object.values(s.doc.elements)) if (x.parentId === id) n++;
+    return n;
+  });
   if (!el || el.type === 'connector') return null;
   const interactive = tool === 'select' && !editing && !el.locked;
   const container = el.type === 'shape' && isContainerKind(el.shape);
+  const isCard = el.type === 'shape' && el.shape === 'card';
   return (
     <div
-      className={`el-node${selected ? ' is-selected' : ''}${el.locked ? ' is-locked' : ''}${target ? ' is-connect-target' : ''}${fresh ? ' is-fresh' : ''}`}
+      className={`el-node${selected ? ' is-selected' : ''}${el.locked ? ' is-locked' : ''}${target || dropTarget ? ' is-connect-target' : ''}${fresh ? ' is-fresh' : ''}`}
       style={{ width: el.w, height: el.h, transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined }}
       data-type={el.type === 'shape' ? el.shape : 'text'}
     >
       <svg className="el-svg" width={el.w} height={el.h} overflow="visible">
-        <ElementSvg el={el} theme={theme} hideText={editing} />
+        <ElementSvg el={el} theme={theme} hideText={editing && !isCard} childCount={childCount} />
       </svg>
       {container && <ContainerGrips el={el} />}
-      {editing && <TextEditor el={el} color={resolveColors(el, theme).text} />}
+      {isCard && !editing && tool === 'select' && <CardChecks el={el} />}
+      {el.type === 'shape' && el.shape === 'column' && tool === 'select' && <AddCardButton col={el} />}
+      {editing && !isCard && <TextEditor el={el} color={resolveColors(el, theme).text} />}
       {interactive && !container && (!selected || connecting) && <ConnectionDots el={el} highlight={target?.side} />}
       {selected && single && interactive && !connecting && <TransformHandles el={el} />}
-      {selected && single && interactive && !connecting && el.type === 'shape' && !container && !NO_QUICK_ADD.has(el.shape) && <QuickAddButtons el={el} />}
+      {selected && single && interactive && !connecting && el.type === 'shape' && !container && !inColumn /* kanban: "Kart ekle" instead */ && !NO_QUICK_ADD.has(el.shape) && <QuickAddButtons el={el} />}
     </div>
   );
 });

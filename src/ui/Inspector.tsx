@@ -299,6 +299,56 @@ function ShapeTextSection({ store, el }: { store: DocStore; el: Exclude<Element,
   );
 }
 
+/** Card fields: labels, date, person, color strip (SPEC 4.3). */
+function CardSection({ store, el }: { store: DocStore; el: ShapeElement }) {
+  const theme = useApp((s) => s.theme);
+  const set = (fn: (c: ShapeElement) => void, label = 'Kart') =>
+    store.apply(label, (d) => {
+      const c = d.elements[el.id];
+      if (c?.type !== 'shape') return;
+      fn(c);
+      fitTextHeight(c);
+    });
+  const labels = el.labels ?? [];
+  return (
+    <Section title={t('card.plain')}>
+      <label className="insp-label">{t('card.labels')}</label>
+      <ul className="insp-lanes">
+        {labels.map((l, i) => (
+          <li key={i}>
+            <GestureText store={store} label={t('card.labels')} value={l.text} onChange={(v) => set((c) => (c.labels![i]!.text = v), 'Etiket')} />
+            <select className="text-input insp-color" value={l.color} aria-label={t('insp.color')} style={{ background: roles(l.color, theme).fill }} onChange={(e) => set((c) => (c.labels![i]!.color = e.target.value as typeof l.color), 'Etiket')}>
+              {HUES.map((h) => (
+                <option key={h} value={h}>
+                  {t(`hue.${h}` as MessageKey)}
+                </option>
+              ))}
+            </select>
+            <button className="icon-btn" title={t('card.removeLabel')} aria-label={t('card.removeLabel')} onClick={() => set((c) => c.labels!.splice(i, 1), 'Etiket')}>
+              <X size={13} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button className="btn btn--small" onClick={() => set((c) => (c.labels = [...(c.labels ?? []), { text: t('card.newLabel'), color: HUES[(labels.length * 3 + 1) % HUES.length]! }]), 'Etiket')}>
+        <Plus size={13} /> {t('card.addLabel')}
+      </button>
+      <div className="insp-grid">
+        <label className="insp-num">
+          <span>{t('card.due')}</span>
+          <input type="date" className="text-input" value={el.due ?? ''} onChange={(e) => set((c) => (c.due = e.target.value || undefined), 'Tarih')} onKeyDown={(e) => e.stopPropagation()} />
+        </label>
+      </div>
+      <label className="insp-label">{t('card.assignee')}</label>
+      <GestureText store={store} label={t('card.assignee')} value={el.assignee ?? ''} onChange={(v) => set((c) => (c.assignee = v || undefined), 'Kişi')} />
+      <label className="insp-check">
+        <input type="checkbox" checked={!!el.stripe} onChange={(e) => set((c) => (c.stripe = e.target.checked), 'Şerit')} />
+        {t('card.stripe')}
+      </label>
+    </Section>
+  );
+}
+
 const INDEXED = new Set(['navbar', 'sidebar', 'tabs', 'pagination', 'menu']);
 const MULTI = new Set(['navbar', 'sidebar', 'tabs', 'breadcrumb', 'pagination', 'menu', 'list']);
 
@@ -435,6 +485,7 @@ export function Inspector() {
         {box && <ShapeTextSection store={store} el={box} />}
         {box?.type === 'shape' && box.shape === 'pool' && <LanesSection store={store} pool={box} />}
         {box?.type === 'shape' && box.shape === 'wf' && box.component && <WireframeSection store={store} el={box} />}
+        {box?.type === 'shape' && box.shape === 'card' && <CardSection store={store} el={box} />}
         {single?.type === 'connector' && <ConnectorSection store={store} c={single} />}
         {els.length > 0 && <StyleSection store={store} els={els} />}
         {els.length > 0 && (

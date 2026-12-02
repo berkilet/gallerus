@@ -13,6 +13,8 @@ import monoRegular from '../assets/fonts/JetBrainsMono_400Regular.ttf?url';
 import monoBold from '../assets/fonts/JetBrainsMono_700Bold.ttf?url';
 import caveatRegular from '../assets/fonts/Caveat_400Regular.ttf?url';
 import caveatBold from '../assets/fonts/Caveat_700Bold.ttf?url';
+import interItalic from '../assets/fonts/Inter_400Regular_Italic.ttf?url';
+import interBoldItalic from '../assets/fonts/Inter_700Bold_Italic.ttf?url';
 
 export type FontKey = 'inter' | 'serif' | 'mono' | 'hand';
 export type FontWeight = 400 | 500 | 700;
@@ -23,10 +25,12 @@ export interface FontFamilyDef {
   css: string;
   /** TTF URLs by weight (used for PDF embedding). */
   ttf: Partial<Record<FontWeight, string>>;
+  /** Italic TTFs by weight (only Inter: card rich text). */
+  ttfItalic?: Partial<Record<FontWeight, string>>;
 }
 
 export const FONT_FAMILIES: Record<FontKey, FontFamilyDef> = {
-  inter: { key: 'inter', css: 'Inter', ttf: { 400: interRegular, 500: interMedium, 700: interBold } },
+  inter: { key: 'inter', css: 'Inter', ttf: { 400: interRegular, 500: interMedium, 700: interBold }, ttfItalic: { 400: interItalic, 700: interBoldItalic } },
   serif: { key: 'serif', css: 'Source Serif 4', ttf: { 400: serifRegular, 700: serifBold } },
   mono: { key: 'mono', css: 'JetBrains Mono', ttf: { 400: monoRegular, 700: monoBold } },
   hand: { key: 'hand', css: 'Caveat', ttf: { 400: caveatRegular, 700: caveatBold } },
@@ -44,9 +48,8 @@ export function ensureFontsReady(): Promise<void> {
     if (typeof document === 'undefined' || !document.fonts) return;
     const jobs: Promise<unknown>[] = [];
     for (const fam of Object.values(FONT_FAMILIES)) {
-      for (const w of Object.keys(fam.ttf)) {
-        jobs.push(document.fonts.load(`${w} 16px "${fam.css}"`, 'Aa' + TURKISH_SAMPLE));
-      }
+      for (const w of Object.keys(fam.ttf)) jobs.push(document.fonts.load(`${w} 16px "${fam.css}"`, 'Aa' + TURKISH_SAMPLE));
+      for (const w of Object.keys(fam.ttfItalic ?? {})) jobs.push(document.fonts.load(`italic ${w} 16px "${fam.css}"`, 'Aa' + TURKISH_SAMPLE));
     }
     await Promise.allSettled(jobs);
     await document.fonts.ready;
@@ -62,8 +65,14 @@ export const FONT_METRICS: Record<FontKey, { ascent: number; descent: number }> 
   hand: { ascent: 0.96, descent: 0.3 },
 };
 
-/** Maps a requested weight to one that is actually bundled (only Inter ships 500). */
-export function effectiveWeight(font: FontKey, weight: FontWeight): FontWeight {
-  if (FONT_FAMILIES[font].ttf[weight]) return weight;
+/** Maps a requested weight to one that is actually bundled (only Inter ships 500, italics only 400/700). */
+export function effectiveWeight(font: FontKey, weight: FontWeight, italic = false): FontWeight {
+  const table = italic ? (FONT_FAMILIES[font].ttfItalic ?? {}) : FONT_FAMILIES[font].ttf;
+  if (table[weight]) return weight;
   return weight >= 600 ? 700 : 400;
+}
+
+/** Italic is only bundled for Inter; other families render upright. */
+export function hasItalic(font: FontKey): boolean {
+  return !!FONT_FAMILIES[font].ttfItalic;
 }

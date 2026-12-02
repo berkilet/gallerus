@@ -23,7 +23,11 @@ export const TOOL_KEYS: Record<string, Tool> = {
   t: 'text',
   n: 'sticky',
   a: 'connector',
+  c: 'card',
 };
+
+/** Card mode: C card, S column (sütun). */
+export const CARD_KEYS: Record<string, Tool> = { ...TOOL_KEYS, s: 'column' };
 
 /** Wireframe mode replaces the flowchart letters with component shortcuts (SPEC 4: modes change shortcuts). */
 export const WIREFRAME_KEYS: Record<string, Tool> = {
@@ -37,10 +41,11 @@ export const WIREFRAME_KEYS: Record<string, Tool> = {
   i: 'wf:input',
   x: 'wf:image',
   o: 'wf:avatar',
+  c: 'card',
 };
 
 export function toolKeysFor(mode: string): Record<string, Tool> {
-  return mode === 'wireframe' ? WIREFRAME_KEYS : TOOL_KEYS;
+  return mode === 'wireframe' ? WIREFRAME_KEYS : mode === 'card' ? CARD_KEYS : TOOL_KEYS;
 }
 
 /** How the inline editor should start (set right before `setEditing`). */

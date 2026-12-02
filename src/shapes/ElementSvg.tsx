@@ -11,6 +11,7 @@ import { baselineOffset, layoutText, type FontSpec } from '../text/layout';
 import { shapeOutline, elementTextBox, textBox } from './outline';
 import { renderSpecial } from './special';
 import { renderDevice, renderWireframe } from './wireframe';
+import { renderCard, renderColumn } from './card';
 import { tokens } from '../style/tokens';
 
 const DASH: Record<string, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '1.5 3' };
@@ -20,6 +21,8 @@ export interface ElementSvgProps {
   theme: ThemeName;
   /** Hide the text while the inline editor is open. */
   hideText?: boolean;
+  /** Number of children (kanban column counter). */
+  childCount?: number;
 }
 
 export function fontSpecOf(el: Element): FontSpec {
@@ -27,16 +30,20 @@ export function fontSpecOf(el: Element): FontSpec {
 }
 
 /** Kinds that draw their own text inside the special renderer. */
-const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation', 'wf', 'wfBrowser', 'wfPhone', 'wfTablet']);
+const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation', 'wf', 'wfBrowser', 'wfPhone', 'wfTablet', 'card', 'column']);
 
-export const ElementSvg = memo(function ElementSvg({ el, theme, hideText }: ElementSvgProps) {
+export const ElementSvg = memo(function ElementSvg({ el, theme, hideText, childCount }: ElementSvgProps) {
   if (el.type === 'connector') return null;
   const colors = resolveColors(el, theme);
   const kind = el.type === 'shape' ? el.shape : 'text';
   const special =
     el.type !== 'shape'
       ? null
-      : el.shape === 'wf'
+      : el.shape === 'card'
+        ? renderCard(el, theme, hideText)
+        : el.shape === 'column'
+          ? renderColumn(el, theme, childCount ?? 0, hideText)
+          : el.shape === 'wf'
         ? renderWireframe(el, theme, hideText)
         : el.shape === 'wfBrowser' || el.shape === 'wfPhone' || el.shape === 'wfTablet'
           ? renderDevice(el, theme, hideText)

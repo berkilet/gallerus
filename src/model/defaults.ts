@@ -59,10 +59,12 @@ export const SHAPE_SIZES: Record<ShapeKind, [number, number]> = {
   wfPhone: [360, 720],
   wfTablet: [768, 1024],
   wf: [160, 40],
+  card: [264, 96],
+  column: [296, 480],
 };
 
 /** Kinds that hold other elements (children have parentId = container id). */
-export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox', 'wfBrowser', 'wfPhone', 'wfTablet'];
+export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox', 'wfBrowser', 'wfPhone', 'wfTablet', 'column'];
 /** Kinds whose height must not auto-grow from text. */
 const FIXED_HEIGHT: ShapeKind[] = ['pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment', 'wfBrowser', 'wfPhone', 'wfTablet'];
 
@@ -86,6 +88,8 @@ const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   wfPhone: { color: 'blue', fontSize: 12 },
   wfTablet: { color: 'blue', fontSize: 12 },
   wf: { color: 'blue', align: 'left', fontSize: 14 },
+  card: { color: 'blue', align: 'left', valign: 'top', fontSize: 13 },
+  column: { color: 'gray', align: 'left', fontSize: 14, fontWeight: 700 },
   cylinder: { color: 'teal' },
 };
 
@@ -107,6 +111,10 @@ function extrasFor(shape: ShapeKind): Partial<ShapeElement> {
       return { text: 'https://ornek.com' };
     case 'wfPhone':
       return { text: '9:41' };
+    case 'card':
+      return { text: 'Kart başlığı', body: [], labels: [] };
+    case 'column':
+      return { text: 'Sütun', autoGrow: false };
     default:
       return {};
   }

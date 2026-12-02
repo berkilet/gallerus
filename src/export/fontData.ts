@@ -4,12 +4,12 @@
  */
 import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
 
-export type FontLoader = (font: FontKey, weight: FontWeight) => Promise<Uint8Array>;
+export type FontLoader = (font: FontKey, weight: FontWeight, italic?: boolean) => Promise<Uint8Array>;
 
 const cache = new Map<string, Promise<Uint8Array>>();
 
-let loader: FontLoader = async (font, weight) => {
-  const url = FONT_FAMILIES[font].ttf[weight];
+let loader: FontLoader = async (font, weight, italic) => {
+  const url = italic ? FONT_FAMILIES[font].ttfItalic?.[weight] : FONT_FAMILIES[font].ttf[weight];
   if (!url) throw new Error(`No TTF for ${font} ${weight}`);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Font fetch failed: ${url}`);
@@ -21,11 +21,11 @@ export function setFontLoader(l: FontLoader): void {
   cache.clear();
 }
 
-export function loadFont(font: FontKey, weight: FontWeight): Promise<Uint8Array> {
-  const key = `${font}-${weight}`;
+export function loadFont(font: FontKey, weight: FontWeight, italic = false): Promise<Uint8Array> {
+  const key = `${font}-${weight}${italic ? 'i' : ''}`;
   let p = cache.get(key);
   if (!p) {
-    p = loader(font, weight);
+    p = loader(font, weight, italic);
     cache.set(key, p);
   }
   return p;

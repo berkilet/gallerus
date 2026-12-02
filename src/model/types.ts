@@ -52,7 +52,15 @@ export type ShapeKind =
   | 'wfBrowser'
   | 'wfPhone'
   | 'wfTablet'
-  | 'wf';
+  | 'wf'
+  // Cards (SPEC 4.3)
+  | 'card'
+  | 'column';
+
+export interface CardLabel {
+  text: string;
+  color: import('../style/palette').Hue;
+}
 
 export type WfComponent =
   // navigation
@@ -156,6 +164,14 @@ export interface ShapeElement extends BaseElement {
   variant?: 'primary' | 'secondary' | 'link';
   /** Active item index (tabs, nav, menu, pagination) or percentage (slider, progress). */
   value?: number;
+  /** Card body (own rich-text JSON; the card title is `text`). */
+  body?: import('./rich').RichDoc;
+  labels?: CardLabel[];
+  /** ISO date (YYYY-MM-DD). */
+  due?: string;
+  assignee?: string;
+  /** Colored strip on top of a card (uses style.color). */
+  stripe?: boolean;
 }
 
 export interface TextElement extends BaseElement {

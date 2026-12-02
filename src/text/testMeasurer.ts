@@ -11,14 +11,17 @@ const FILES: Record<FontKey, Partial<Record<FontWeight, string>>> = {
   hand: { 400: 'Caveat_400Regular.ttf', 700: 'Caveat_700Bold.ttf' },
 };
 
-export function fontPath(font: FontKey, weight: FontWeight): string {
+const ITALIC: Partial<Record<FontWeight, string>> = { 400: 'Inter_400Regular_Italic.ttf', 700: 'Inter_700Bold_Italic.ttf' };
+
+export function fontPath(font: FontKey, weight: FontWeight, italic = false): string {
+  if (italic && font === 'inter') return join(__dirname, '../assets/fonts', ITALIC[weight] ?? ITALIC[400]!);
   return join(__dirname, '../assets/fonts', FILES[font][weight] ?? FILES[font][400]!);
 }
 
 const fonts = new Map<string, fontkit.Font>();
 
 export const fontkitMeasurer: Measurer = (text, spec) => {
-  const p = fontPath(spec.font, spec.weight);
+  const p = fontPath(spec.font, spec.weight, !!spec.italic);
   let f = fonts.get(p);
   if (!f) {
     f = fontkit.openSync(p) as fontkit.Font;

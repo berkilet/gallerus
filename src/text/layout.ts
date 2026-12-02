@@ -4,7 +4,7 @@
  * In the app the measurer is a canvas `measureText` with the loaded fonts (install after `ensureFontsReady()`);
  * tests install a fontkit-based measurer.
  */
-import { FONT_FAMILIES, FONT_METRICS, effectiveWeight, type FontKey, type FontWeight } from './fonts';
+import { FONT_FAMILIES, FONT_METRICS, effectiveWeight, hasItalic, type FontKey, type FontWeight } from './fonts';
 
 export const LINE_HEIGHT = 1.4;
 
@@ -12,6 +12,7 @@ export interface FontSpec {
   font: FontKey;
   size: number;
   weight: FontWeight;
+  italic?: boolean;
 }
 
 export type Measurer = (text: string, spec: FontSpec) => number;
@@ -43,7 +44,8 @@ export function setMeasurer(m: Measurer): void {
 }
 
 export function cssFont(spec: FontSpec): string {
-  return `${effectiveWeight(spec.font, spec.weight)} ${spec.size}px "${FONT_FAMILIES[spec.font].css}"`;
+  const italic = !!spec.italic && hasItalic(spec.font);
+  return `${italic ? 'italic ' : ''}${effectiveWeight(spec.font, spec.weight, italic)} ${spec.size}px "${FONT_FAMILIES[spec.font].css}"`;
 }
 
 /** Canvas-based measurer; fonts must already be loaded. */
@@ -102,6 +104,11 @@ export function createBestMeasurer(): { measurer: Measurer; kind: 'canvas' | 'do
     if (Math.abs(inter - fallback) > 0.5 && Math.abs(inter - dom) < Math.max(1, dom * 0.01)) return { measurer: createCanvasMeasurer(), kind: 'canvas' };
   }
   return { measurer: createDomMeasurer(), kind: 'dom' };
+}
+
+/** Width of a single string with the current measurer. */
+export function measureText(text: string, spec: FontSpec): number {
+  return measurer(text, spec);
 }
 
 function breakWord(word: string, spec: FontSpec, maxWidth: number): string[] {

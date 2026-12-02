@@ -22,11 +22,12 @@ import type { Element, ElementStyle, Rect, ShapeKind, WfComponent } from '../mod
 import { boundsOf, computeRoute } from '../connectors/route';
 import { quickAdd } from '../store/quickAdd';
 import { addMindNode, isMindNode } from '../store/mindmap';
-import { reparentMoved, withDescendants } from '../store/containers';
+import { containerAt, reparentMoved, withDescendants } from '../store/containers';
 import { QuickShapePicker } from '../ui/QuickShapePicker';
 import { LIBRARY } from '../library/items';
 import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
+import { CardEditor } from './CardEditor';
 import { computeSnap } from './guides';
 import { useInteraction } from './interaction';
 import { ARROW_SIDE } from './TextEditor';
@@ -36,6 +37,7 @@ import {
   addElements,
   bringToFront,
   cloneElements,
+  fitTextHeight,
   connectorOrigin,
   deleteElements,
   duplicate,
@@ -160,6 +162,11 @@ function createForTool(tool: Tool, x: number, y: number): Element | null {
   if (tool === 'select' || tool === 'hand' || tool === 'connector') return null;
   if (tool === 'text') return createText(x, y);
   if (tool.startsWith('wf:')) return createWf(tool.slice(3) as WfComponent, x, y);
+  if (tool === 'card') {
+    const c = createShape('card', x, y, { text: '' });
+    fitTextHeight(c);
+    return c;
+  }
   return createShape(tool as ShapeKind, x, y, { style: modeStyle() as ElementStyle });
 }
 
@@ -272,7 +279,14 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         p.x += snap.dx;
         p.y += snap.dy;
       }
-      useInteraction.getState().set({ guides: snap.guides, gaps: snap.gaps });
+      // Highlight the container (kanban column, swimlane…) a single dragged box would drop into.
+      const ids = Object.keys(positions);
+      let dropTarget: string | null = null;
+      if (ids.length === 1 && isBox(d.elements[ids[0]!]) && !isContainer(d.elements[ids[0]!])) {
+        const c = containerAt(d, { x: m.x + snap.dx + m.w / 2, y: m.y + snap.dy + m.h / 2 }, new Set(ids));
+        dropTarget = c?.id ?? null;
+      }
+      useInteraction.getState().set({ guides: snap.guides, gaps: snap.gaps, dropTarget });
     },
     [store, rf],
   );
@@ -281,7 +295,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     if (store.inGesture()) reparentMoved(store, store.getState().selection);
     store.endGesture();
     setDragging(false);
-    useInteraction.getState().set({ guides: [], gaps: [] });
+    useInteraction.getState().set({ guides: [], gaps: [], dropTarget: null });
   }, [store]);
 
   // Opening a document shows all of it (never zoomed in beyond 100%).
@@ -365,6 +379,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     (el: Element, edit: boolean) => {
       store.beginGesture('Ekle');
       addElements(store, [el]);
+      if (isBox(el) && !isContainer(el)) reparentMoved(store, [el.id]);
       if (edit) {
         setEditIntent({ type: 'end' });
         startEditing(el.id);
@@ -627,6 +642,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       <ToolRail />
       {!dragging && <ContextToolbar />}
       <QuickShapePicker />
+      <CardEditor store={store} />
     </div>
   );
 }

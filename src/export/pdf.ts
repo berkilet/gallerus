@@ -5,9 +5,9 @@
 import { jsPDF } from 'jspdf';
 import { svg2pdf } from 'svg2pdf.js';
 import type { TaslakDocument } from '../model/types';
-import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
+import { FONT_FAMILIES } from '../text/fonts';
 import { loadFont, toBase64 } from './fontData';
-import { buildSvg, type SvgExportOptions } from './svg';
+import { buildSvg, type SvgExportOptions, type UsedFont } from './svg';
 
 export type PageSize = 'fit' | 'a4' | 'a3';
 export type Orientation = 'portrait' | 'landscape';
@@ -22,12 +22,12 @@ export const PX_TO_PT = 0.75;
 const PAGE_PT: Record<Exclude<PageSize, 'fit'>, [number, number]> = { a4: [595.28, 841.89], a3: [841.89, 1190.55] };
 const PAGE_MARGIN_PT = 28;
 
-async function registerFonts(pdf: jsPDF, fonts: { font: FontKey; weight: FontWeight }[]): Promise<void> {
-  for (const { font, weight } of fonts) {
-    const file = `${font}-${weight}.ttf`;
-    pdf.addFileToVFS(file, toBase64(await loadFont(font, weight)));
-    // jsPDF turns ('normal', weight) into the same style key svg2pdf looks up: normal / bold / 500normal.
-    pdf.addFont(file, FONT_FAMILIES[font].css, 'normal', weight);
+async function registerFonts(pdf: jsPDF, fonts: UsedFont[]): Promise<void> {
+  for (const { font, weight, italic } of fonts) {
+    const file = `${font}-${weight}${italic ? '-italic' : ''}.ttf`;
+    pdf.addFileToVFS(file, toBase64(await loadFont(font, weight, italic)));
+    // jsPDF turns (style, weight) into the key svg2pdf looks up: normal / bold / 500normal / italic / bolditalic.
+    pdf.addFont(file, FONT_FAMILIES[font].css, italic ? 'italic' : 'normal', weight);
   }
 }
 

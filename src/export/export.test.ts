@@ -36,7 +36,7 @@ function polyfillTextMeasurement() {
 beforeAll(() => {
   polyfillTextMeasurement();
   setMeasurer(fontkitMeasurer);
-  setFontLoader(async (font, weight) => new Uint8Array(readFileSync(fontPath(font, weight))));
+  setFontLoader(async (font, weight, italic) => new Uint8Array(readFileSync(fontPath(font, weight, italic))));
 });
 
 const opts = { theme: 'light' as const, margin: 24, background: 'white' as const, grid: false };
@@ -181,5 +181,35 @@ describe('wireframe fonts in PDF', () => {
     const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
     const text = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
     for (const s of ['Giriş yap', 'Canlı', 'Şirket özeti', 'İçerik']) expect(text).toContain(s);
+  }, 30000);
+});
+
+describe('cards in PDF', () => {
+  it('embeds italic and bold-italic Inter and keeps rich text extractable', async () => {
+    const { createShape } = await import('../model/defaults');
+    const { createDocument } = await import('../model/document');
+    const doc = createDocument();
+    const card = createShape('card', 200, 200, {
+      text: 'Sözleşme incelemesi',
+      labels: [{ text: 'Öncelikli', color: 'red' }],
+      due: '2025-03-14',
+      assignee: 'Ayşe Yılmaz',
+      body: [
+        { type: 'p', content: [{ text: 'Şartlar ' }, { text: 'italik', marks: ['i'] }, { text: ' ve ' }, { text: 'kalın italik', marks: ['b', 'i'] }] },
+        { type: 'todo', items: [{ checked: true, content: [{ text: 'İmza' }] }, { checked: false, content: [{ text: 'Ödeme' }] }] },
+      ],
+    });
+    const { fitTextHeight } = await import('../store/commands');
+    fitTextHeight(card);
+    doc.elements[card.id] = card;
+    const out = buildSvg(doc, opts)!;
+    const keys = out.fonts.map((f) => `${f.font}-${f.weight}${f.italic ? 'i' : ''}`).sort();
+    expect(keys).toEqual(expect.arrayContaining(['inter-400i', 'inter-700i', 'inter-700', 'inter-400']));
+    const bytes = (await renderPdf(doc, { ...opts, page: 'fit', orientation: 'landscape' }))!;
+    expect(Buffer.from(bytes).toString('latin1')).not.toMatch(/\/BaseFont \/Times/);
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
+    const text = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    for (const s of ['Sözleşme incelemesi', 'Öncelikli', '14.03.2025', 'italik', 'kalın italik', 'İmza', 'Ödeme', '1/2', 'AY']) expect(text).toContain(s);
   }, 30000);
 });

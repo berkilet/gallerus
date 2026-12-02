@@ -11,6 +11,7 @@
 | Tauri | MIT / Apache-2.0 | |
 | elkjs (Eclipse Layout Kernel) | EPL-2.0 | unmodified, used as a library (auto layout, Web Worker) |
 | jsPDF, svg2pdf.js | MIT | PDF export |
+| TipTap (@tiptap/*), ProseMirror | MIT | card editor |
 
 TTF files come from the `@expo-google-fonts/*` packages (unmodified Google Fonts releases).
 No Whimsical or other product assets are used.

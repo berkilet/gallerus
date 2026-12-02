@@ -33,6 +33,8 @@ interface InteractionState {
   fresh: Set<string>;
   /** True while dragging a connector end / creating a connector. */
   connecting: boolean;
+  /** Container (e.g. kanban column) that would receive the dragged element. */
+  dropTarget: string | null;
   /** Pans the canvas so an element is visible (registered by the canvas). */
   reveal: ((id: string) => void) | null;
   /** Inserts a library item at a client point (null = viewport center). Registered by the canvas. */
@@ -49,6 +51,7 @@ export const useInteraction = create<InteractionState>((set, get) => ({
   picker: null,
   fresh: new Set(),
   connecting: false,
+  dropTarget: null,
   reveal: null,
   insertItem: null,
   set: (patch) => set(patch),

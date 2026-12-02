@@ -5,6 +5,7 @@ import { TURKISH_SAMPLE } from './fonts';
 
 const dir = join(__dirname, '../assets/fonts');
 const files = [
+  'Inter_400Regular_Italic.ttf', 'Inter_700Bold_Italic.ttf',
   'Inter_400Regular.ttf', 'Inter_500Medium.ttf', 'Inter_700Bold.ttf',
   'SourceSerif4_400Regular.ttf', 'SourceSerif4_700Bold.ttf',
   'JetBrainsMono_400Regular.ttf', 'JetBrainsMono_700Bold.ttf',
