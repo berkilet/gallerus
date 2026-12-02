@@ -38,8 +38,11 @@ interface AppState {
   modules: ModulesConfig;
   toast: ToastState | null;
   exportOpen: boolean;
+  libraryOpen: boolean;
+  inspectorOpen: boolean;
 
   init(): Promise<void>;
+  togglePanel(which: 'library' | 'inspector'): void;
   setThemePref(pref: ThemePref, persist?: boolean): void;
   toggleTheme(): void;
   setMode(mode: Mode): void;
@@ -97,6 +100,19 @@ export const useApp = create<AppState>((set, get) => ({
   modules: { position: 'right', modules: [] },
   toast: null,
   exportOpen: false,
+  libraryOpen: readFlag('taslak.libraryOpen', true),
+  inspectorOpen: readFlag('taslak.inspectorOpen', true),
+
+  togglePanel(which) {
+    const key = which === 'library' ? 'libraryOpen' : 'inspectorOpen';
+    const next = !get()[key];
+    set({ [key]: next } as Partial<AppState>);
+    try {
+      localStorage.setItem(`taslak.${key}`, next ? '1' : '0');
+    } catch {
+      /* optional */
+    }
+  },
 
   async init() {
     const args = await backend.launchArgs().catch((): LaunchArgs => ({}));
@@ -246,6 +262,15 @@ export const useApp = create<AppState>((set, get) => ({
     toastTimer = setTimeout(() => set({ toast: null }), 4000);
   },
 }));
+
+function readFlag(key: string, fallback: boolean): boolean {
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === '1';
+  } catch {
+    return fallback;
+  }
+}
 
 /** An untitled tab with nothing in it — never worth a "save changes?" question. */
 function isPristine(tab: Tab): boolean {

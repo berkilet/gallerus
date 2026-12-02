@@ -1,5 +1,5 @@
 /** Hit-testing for connector snapping (SPEC 5 "mıknatıs gibi yapışır"). */
-import { anchorPoint, nearestSide, SIDES } from '../connectors/anchors';
+import { anchorPoint, isLifeline, lifelineTop, nearestSide, SIDES } from '../connectors/anchors';
 import { isBox } from '../model/defaults';
 import { center, rotatePoint, type Point } from '../model/geometry';
 import type { BoxElement, Endpoint, TaslakDocument } from '../model/types';
@@ -15,6 +15,11 @@ export function findConnectTarget(doc: TaslakDocument, p: Point, zoom: number, e
     const c = center(el);
     const l = el.rotation ? rotatePoint(p, c, -el.rotation) : p;
     if (l.x < el.x - tol || l.x > el.x + el.w + tol || l.y < el.y - tol || l.y > el.y + el.h + tol) continue;
+    if (isLifeline(el) && p.y > el.y + lifelineTop(el) && Math.abs(p.x - c.x) <= Math.max(tol, el.w / 2)) {
+      // Messages attach to the lifeline at the pointer height.
+      const t = (Math.round(p.y / 8) * 8 - el.y) / el.h;
+      return { elementId: el.id, side: p.x < c.x ? 'left' : 'right', t, point: anchorPoint(el, 'left', t) };
+    }
     for (const side of SIDES) {
       const a = anchorPoint(el, side, 0.5);
       if (Math.hypot(a.x - p.x, a.y - p.y) <= 16 / zoom) return { elementId: el.id, side, t: 0.5, point: a };

@@ -21,7 +21,42 @@ export type ShapeKind =
   | 'star'
   | 'cloud'
   | 'speech'
-  | 'sticky';
+  | 'sticky'
+  // Flowchart set (SPEC 4.1)
+  | 'pill'
+  | 'parallelogram'
+  | 'document'
+  | 'documents'
+  | 'cylinder'
+  | 'subprocess'
+  | 'delay'
+  | 'manualOp'
+  | 'note'
+  // General / containers
+  | 'table'
+  | 'frame'
+  | 'groupBox'
+  | 'pool'
+  // Organisation
+  | 'person'
+  | 'company'
+  // Sequence
+  | 'participant'
+  | 'actor'
+  | 'activation'
+  | 'fragment'
+  // Mind map
+  | 'mindRoot'
+  | 'mind';
+
+export interface Lane {
+  id: string;
+  title: string;
+  /** Size of the lane across the flow direction (px). */
+  size: number;
+}
+
+export type FragmentOperator = 'loop' | 'alt' | 'opt' | 'par';
 
 export type StrokeStyle = 'solid' | 'dashed' | 'dotted';
 export type HAlign = 'left' | 'center' | 'right';
@@ -63,6 +98,15 @@ export interface ShapeElement extends BaseElement {
   text: string;
   /** Grow the shape when text overflows. */
   autoGrow: boolean;
+  /** Swimlane pool: lanes and orientation (horizontal = lanes stacked top to bottom, flow left → right). */
+  lanes?: Lane[];
+  orientation?: 'horizontal' | 'vertical';
+  /** Table cells, first row is the header. */
+  cells?: string[][];
+  /** Small tag on company boxes ("SPV", "A.Ş."…). */
+  tag?: string;
+  /** Sequence combined fragment operator. */
+  operator?: FragmentOperator;
 }
 
 export interface TextElement extends BaseElement {
@@ -107,6 +151,8 @@ export interface ConnectorElement extends BaseElement {
   labelT: number;
   /** Manually adjusted inner points of an orthogonal route (null = automatic routing). */
   waypoints: Point2[] | null;
+  /** Semantic role: mind-map branch or ownership (share percentage) link. */
+  role?: 'mind' | 'ownership' | null;
 }
 
 export type Element = ShapeElement | TextElement | ConnectorElement;

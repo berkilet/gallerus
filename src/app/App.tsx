@@ -1,9 +1,11 @@
-import { Moon, Sun } from 'lucide-react';
+import { Moon, PanelLeft, PanelRight, Sun } from 'lucide-react';
 import { useEffect } from 'react';
 import { Canvas } from '../canvas/Canvas';
 import { t } from '../i18n';
 import { useApp } from '../store/appStore';
 import { ExportDialog } from '../ui/ExportDialog';
+import { autoLayoutActive, Inspector } from '../ui/Inspector';
+import { LibraryPanel } from '../library/LibraryPanel';
 import { FileMenu } from './FileMenu';
 import { ModeSwitcher } from './ModeSwitcher';
 import { ModuleBar } from './ModuleBar';
@@ -26,6 +28,7 @@ function useAppShortcuts() {
       if (k === 'n') return run(s.newTab);
       if (k === 'w') return run(() => s.closeTab(s.activeTabId));
       if (k === 'e' && e.shiftKey) return run(() => s.setExportOpen(true));
+      if (k === 'l' && e.shiftKey) return run(() => autoLayoutActive());
       if (e.key === 'Tab') {
         const i = s.tabs.findIndex((x) => x.id === s.activeTabId);
         const n = s.tabs[(i + (e.shiftKey ? -1 : 1) + s.tabs.length) % s.tabs.length]!;
@@ -66,14 +69,26 @@ export function App() {
         menus={<FileMenu />}
         center={<ModeSwitcher mode={s.mode} onChange={s.setMode} />}
         actions={
+          <>
+          <button className="icon-btn" aria-label={t('panel.library')} title={t('panel.library')} aria-pressed={s.libraryOpen} onClick={() => s.togglePanel('library')}>
+            <PanelLeft size={16} strokeWidth={1.75} />
+          </button>
+          <button className="icon-btn" aria-label={t('panel.inspector')} title={t('panel.inspector')} aria-pressed={s.inspectorOpen} onClick={() => s.togglePanel('inspector')}>
+            <PanelRight size={16} strokeWidth={1.75} />
+          </button>
           <button className="icon-btn" aria-label={t('theme.toggle')} title={s.theme === 'dark' ? t('theme.light') : t('theme.dark')} onClick={s.toggleTheme}>
             <ThemeIcon size={16} strokeWidth={1.75} />
           </button>
+          </>
         }
       />
       <TabBar tabs={s.tabs} activeId={s.activeTabId} onActivate={s.activateTab} onClose={(id) => void s.closeTab(id)} onNew={s.newTab} />
       <main className="workspace">
-        <Canvas key={tab.id} store={tab.store} theme={s.theme} />
+        {s.libraryOpen && <LibraryPanel />}
+        <div className="canvas-area">
+          <Canvas key={tab.id} store={tab.store} theme={s.theme} />
+        </div>
+        {s.inspectorOpen && <Inspector />}
         {s.toast && (
           <div className={`toast${s.toast.kind === 'error' ? ' toast--error' : ''}`} role="status" key={s.toast.id}>
             {s.toast.message}

@@ -9,6 +9,8 @@
 | Lucide icons (`lucide-react`) | ISC | UI icons |
 | React, React Flow (`@xyflow/react`), Zustand, Immer, Radix UI | MIT | |
 | Tauri | MIT / Apache-2.0 | |
+| elkjs (Eclipse Layout Kernel) | EPL-2.0 | unmodified, used as a library (auto layout, Web Worker) |
+| jsPDF, svg2pdf.js | MIT | PDF export |
 
 TTF files come from the `@expo-google-fonts/*` packages (unmodified Google Fonts releases).
 No Whimsical or other product assets are used.

@@ -4,6 +4,7 @@
  */
 import { useReactFlow } from '@xyflow/react';
 import { useCallback } from 'react';
+import { anchorPoint, isLifeline } from '../connectors/anchors';
 import { createConnector, createShape, isBox } from '../model/defaults';
 import type { ConnectorElement, Endpoint, ShapeKind } from '../model/types';
 import { addElements } from '../store/commands';
@@ -50,7 +51,18 @@ export function useConnectorDrag(store: DocStore) {
         const exclude = new Set([id]);
         const fixed = fixedEnd();
         if (fixed.elementId && opts.mode === 'new') exclude.add(fixed.elementId);
-        const target = ev.altKey ? null : findConnectTarget(store.getState().doc, p, rf.getZoom(), exclude);
+        const doc = store.getState().doc;
+        const target = ev.altKey ? null : findConnectTarget(doc, p, rf.getZoom(), exclude);
+        // Sequence messages stay horizontal: align with the other end when it sits on a lifeline too.
+        const other = fixed.elementId ? doc.elements[fixed.elementId] : undefined;
+        const tgtEl = target ? doc.elements[target.elementId] : undefined;
+        if (target && isBox(tgtEl) && isLifeline(tgtEl) && isBox(other) && isLifeline(other) && fixed.side) {
+          const y = anchorPoint(other, fixed.side, fixed.t).y;
+          if (Math.abs(y - target.point.y) < 24 / rf.getZoom()) {
+            target.t = (y - tgtEl.y) / tgtEl.h;
+            target.point = anchorPoint(tgtEl, target.side ?? 'left', target.t);
+          }
+        }
         useInteraction.getState().set({ connectTarget: target });
         const ep = endpointFor(target, p);
         store.apply('Ok', (d) => {

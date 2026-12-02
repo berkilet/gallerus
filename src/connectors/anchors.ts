@@ -86,9 +86,21 @@ export function rayExit(el: BoxElement, dir: Point): Point {
   return { x: c.x + dir.x * k, y: c.y + dir.y * k };
 }
 
+/** Sequence participants/actors: connectors attach to the lifeline (t = position along the element height). */
+export function isLifeline(el: BoxElement): boolean {
+  return el.type === 'shape' && (el.shape === 'participant' || el.shape === 'actor');
+}
+
+export function lifelineTop(el: BoxElement): number {
+  return el.type === 'shape' && el.shape === 'actor' ? 92 : 48;
+}
+
 /** World point on the outline for side + t. */
 export function anchorPoint(el: BoxElement, side: Side, t: number): Point {
   const c = center(el);
+  if (isLifeline(el) && (side === 'left' || side === 'right')) {
+    return { x: c.x, y: Math.max(el.y + lifelineTop(el), Math.min(el.y + el.h, el.y + t * el.h)) };
+  }
   const b = sideBoxPoint(el, side, t);
   const d = { x: b.x - c.x, y: b.y - c.y };
   const k = outlineScale(el, d);

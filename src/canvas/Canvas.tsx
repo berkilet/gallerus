@@ -16,12 +16,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as R
 import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { t } from '../i18n';
-import { createShape, createText, GRID, isBox } from '../model/defaults';
+import { createShape, createText, GRID, isBox, isContainer } from '../model/defaults';
 import { elementBounds, unionRects } from '../model/geometry';
 import type { Element, Rect } from '../model/types';
-import { computeRoute } from '../connectors/route';
+import { boundsOf, computeRoute } from '../connectors/route';
 import { quickAdd } from '../store/quickAdd';
+import { addMindNode, isMindNode } from '../store/mindmap';
+import { reparentMoved, withDescendants } from '../store/containers';
 import { QuickShapePicker } from '../ui/QuickShapePicker';
+import { LIBRARY } from '../library/items';
+import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
 import { computeSnap } from './guides';
 import { useInteraction } from './interaction';
@@ -54,8 +58,18 @@ const DOT_GAP = 24;
 const nodeTypes: NodeTypes = { el: ElementNode, conn: ConnectorNode };
 const GUIDE_PX = 6;
 
+/** Fits the whole document (computed from the model, not from rendered nodes) into the view. */
+export function fitDocument(rf: ReturnType<typeof useReactFlow>, store: DocStore, duration = 160): void {
+  const doc = store.getState().doc;
+  const b = unionRects(Object.values(doc.elements).map((e) => boundsOf(e, doc)));
+  if (!b) return void rf.setViewport({ x: 0, y: 0, zoom: 1 }, { duration });
+  // Leave room for the tool rail (left) and the zoom bar (bottom).
+  void rf.fitBounds({ x: b.x, y: b.y, width: b.w, height: b.h }, { padding: { top: '40px', right: '40px', bottom: '80px', left: '88px' }, duration });
+}
+
 function ZoomControls({ store }: { store: DocStore }) {
-  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const rf = useReactFlow();
+  const { zoomIn, zoomOut } = rf;
   const { zoom } = useViewport();
   const canUndo = useStore(store, (s) => s.past.length > 0);
   const canRedo = useStore(store, (s) => s.future.length > 0);
@@ -76,7 +90,7 @@ function ZoomControls({ store }: { store: DocStore }) {
       <button className="icon-btn" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={() => zoomIn(anim)}>
         <Plus size={14} />
       </button>
-      <button className="icon-btn" aria-label={t('zoom.fit')} title={`${t('zoom.fit')} (Shift+1)`} onClick={() => fitView({ ...anim, padding: 0.2 })}>
+      <button className="icon-btn" aria-label={t('zoom.fit')} title={`${t('zoom.fit')} (Shift+1)`} onClick={() => fitDocument(rf, store)}>
         <Maximize size={14} />
       </button>
     </div>
@@ -193,6 +207,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
           zIndex: el.z,
           selected,
           draggable: !el.locked && editingId !== el.id,
+          className: isContainer(el) ? 'is-container' : undefined,
           data: {},
         };
       next.set(el.id, { el, selected, dep, node });
@@ -239,8 +254,9 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const vp = rf.getViewport();
       const flowEl = wrapper.current?.getBoundingClientRect();
       const view = flowEl ? { x: -vp.x / vp.zoom, y: -vp.y / vp.zoom, w: flowEl.width / vp.zoom, h: flowEl.height / vp.zoom } : null;
+      const moved = new Set(withDescendants(d, [...Object.keys(positions), ...store.getState().selection]));
       const others = Object.values(d.elements)
-        .filter((e) => isBox(e) && !(e.id in positions) && !store.getState().selection.includes(e.id))
+        .filter((e) => isBox(e) && !moved.has(e.id))
         .map((e) => elementBounds(e as Parameters<typeof elementBounds>[0]))
         .filter((r) => !view || (r.x < view.x + view.w + 400 && r.x + r.w > view.x - 400 && r.y < view.y + view.h + 400 && r.y + r.h > view.y - 400));
       const snap = computeSnap(m, others, GUIDE_PX / vp.zoom);
@@ -254,10 +270,23 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   );
 
   const endDrag = useCallback(() => {
+    if (store.inGesture()) reparentMoved(store, store.getState().selection);
     store.endGesture();
     setDragging(false);
     useInteraction.getState().set({ guides: [], gaps: [] });
   }, [store]);
+
+  // Opening a document shows all of it (never zoomed in beyond 100%).
+  useEffect(() => {
+    if (!Object.keys(store.getState().doc.elements).length) return;
+    const id = requestAnimationFrame(() => {
+      fitDocument(rf, store, 0);
+      requestAnimationFrame(() => {
+        if (rf.getZoom() > 1) void rf.zoomTo(1);
+      });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [store, rf]);
 
   // Keep newly added / edited elements on screen (only visible nodes are rendered).
   useEffect(() => {
@@ -282,6 +311,28 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     });
     return () => useInteraction.getState().set({ reveal: null });
   }, [store, rf]);
+
+  // Library: drop or click inserts items; shapes dropped into a swimlane/frame become its children.
+  useEffect(() => {
+    useInteraction.getState().set({
+      insertItem: (itemId, client) => {
+        const item = LIBRARY.find((i) => i.id === itemId);
+        const box = wrapper.current?.getBoundingClientRect();
+        if (!item || !box) return;
+        const p = rf.screenToFlowPosition(client ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 }, { snapToGrid: false });
+        const els = item.create(p);
+        store.beginGesture('Ekle');
+        addElements(store, els, 'Ekle');
+        reparentMoved(store, els.filter((e) => isBox(e) && !isContainer(e)).map((e) => e.id));
+        store.endGesture();
+        const ids = els.map((e) => e.id);
+        store.setSelection(ids.length > 1 ? ids : [ids[0]!]);
+        useInteraction.getState().markFresh(ids.filter((id) => isBox(store.getState().doc.elements[id])));
+        setTool('select');
+      },
+    });
+    return () => useInteraction.getState().set({ insertItem: null });
+  }, [store, rf, setTool]);
 
   const startEditing = useCallback(
     (id: string) => {
@@ -373,7 +424,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         return;
       }
       if (mod && (k === 'c' || k === 'x')) {
-        const els = sel.map((id) => s.doc.elements[id]).filter((x): x is Element => !!x);
+        const els = withDescendants(s.doc, sel).map((id) => s.doc.elements[id]).filter((x): x is Element => !!x).sort((a, b) => a.z - b.z);
         if (!els.length) return;
         e.preventDefault();
         clipboard.copyElements(els);
@@ -422,6 +473,18 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         const dy = e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0;
         return moveElements(store, sel, dx, dy, 'Kaydır');
       }
+      // Mind map: Tab = child, Enter = sibling (SPEC 4.1).
+      const single = sel.length === 1 ? s.doc.elements[sel[0]!] : undefined;
+      if (isMindNode(single) && (e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) {
+        e.preventDefault();
+        const id = addMindNode(store, single.id, e.key === 'Tab' || single.shape === 'mindRoot' ? 'child' : 'sibling');
+        if (id) {
+          useInteraction.getState().markFresh([id]);
+          setEditIntent({ type: 'end' });
+          startEditing(id);
+        }
+        return;
+      }
       if (e.key === 'Enter' && sel.length === 1) {
         e.preventDefault();
         setEditIntent({ type: 'selectAll' });
@@ -429,7 +492,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       }
       if (e.shiftKey && (e.code === 'Digit1' || e.key === '!')) {
         e.preventDefault();
-        return void rf.fitView({ duration: 160, padding: 0.2 });
+        return fitDocument(rf, store);
       }
       // Typing with one element selected edits its text directly (takes precedence over tool letters).
       if (sel.length === 1 && e.key.length === 1 && e.key !== ' ') {
@@ -471,7 +534,23 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   const placing = tool !== 'select' && tool !== 'hand';
 
   return (
-    <div ref={wrapper} className={`flow${placing ? ' is-placing' : ''}${tool === 'hand' ? ' is-hand' : ''}`} onDoubleClick={onDoubleClick}>
+    <div
+      ref={wrapper}
+      className={`flow${placing ? ' is-placing' : ''}${tool === 'hand' ? ' is-hand' : ''}`}
+      onDoubleClick={onDoubleClick}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(LIBRARY_MIME)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
+        }
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(LIBRARY_MIME);
+        if (!id) return;
+        e.preventDefault();
+        useInteraction.getState().insertItem?.(id, { x: e.clientX, y: e.clientY });
+      }}
+    >
       <ZoomVar target={wrapper} />
       <textarea ref={sink} className="type-sink" aria-hidden tabIndex={-1} onInput={onSinkInput} />
       <ReactFlow

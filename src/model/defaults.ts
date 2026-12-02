@@ -34,11 +34,75 @@ export const SHAPE_SIZES: Record<ShapeKind, [number, number]> = {
   cloud: [176, 112],
   speech: [176, 96],
   sticky: [160, 160],
+  pill: [160, 64],
+  parallelogram: [176, 80],
+  document: [160, 88],
+  documents: [168, 96],
+  cylinder: [120, 104],
+  subprocess: [176, 80],
+  delay: [152, 80],
+  manualOp: [176, 80],
+  note: [160, 120],
+  table: [288, 104],
+  frame: [640, 400],
+  groupBox: [400, 280],
+  pool: [960, 416],
+  person: [232, 72],
+  company: [192, 88],
+  participant: [136, 400],
+  actor: [96, 400],
+  activation: [16, 96],
+  fragment: [400, 200],
+  mindRoot: [176, 64],
+  mind: [128, 40],
 };
+
+/** Kinds that hold other elements (children have parentId = container id). */
+export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox'];
+/** Kinds whose height must not auto-grow from text. */
+const FIXED_HEIGHT: ShapeKind[] = ['pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment'];
 
 const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   sticky: { color: 'yellow', fill: 'tint', align: 'left', valign: 'top', font: 'inter' },
+  note: { color: 'yellow', align: 'left', valign: 'top', fontSize: 13 },
+  table: { color: 'gray', align: 'left', fontSize: 13 },
+  frame: { color: 'gray', fill: 'outline', align: 'left', valign: 'bottom', fontSize: 12, fontWeight: 500 },
+  groupBox: { color: 'gray', fill: 'tint', stroke: 'dashed', align: 'left', valign: 'top', fontSize: 12, fontWeight: 500 },
+  pool: { color: 'gray', fill: 'tint', fontSize: 13, fontWeight: 700 },
+  person: { color: 'blue', align: 'left' },
+  company: { color: 'navy', fontWeight: 500 },
+  participant: { color: 'blue', fontWeight: 500 },
+  actor: { color: 'gray', fill: 'transparent', fontWeight: 500 },
+  activation: { color: 'gray' },
+  fragment: { color: 'gray', fill: 'outline', align: 'left', fontSize: 12 },
+  mindRoot: { color: 'purple', fill: 'solid', fontSize: 16, fontWeight: 700 },
+  mind: { color: 'blue' },
+  pill: { color: 'green' },
+  cylinder: { color: 'teal' },
 };
+
+function extrasFor(shape: ShapeKind): Partial<ShapeElement> {
+  switch (shape) {
+    case 'pool':
+      return {
+        orientation: 'horizontal',
+        lanes: [
+          { id: uid(), title: 'Kulvar 1', size: 190 },
+          { id: uid(), title: 'Kulvar 2', size: 190 },
+        ],
+      };
+    case 'table':
+      return { cells: [['Başlık 1', 'Başlık 2', 'Başlık 3'], ['', '', ''], ['', '', '']] };
+    case 'fragment':
+      return { operator: 'loop' };
+    default:
+      return {};
+  }
+}
+
+export function isContainerKind(kind: ShapeKind): boolean {
+  return CONTAINER_KINDS.includes(kind);
+}
 
 export function createShape(shape: ShapeKind, cx: number, cy: number, patch: Partial<ShapeElement> = {}): ShapeElement {
   const [w, h] = SHAPE_SIZES[shape];
@@ -56,7 +120,8 @@ export function createShape(shape: ShapeKind, cx: number, cy: number, patch: Par
     groupId: null,
     locked: false,
     text: '',
-    autoGrow: true,
+    autoGrow: !FIXED_HEIGHT.includes(shape),
+    ...extrasFor(shape),
     ...patch,
     style: defaultStyle({ ...SHAPE_STYLE[shape], ...patch.style }),
   };
@@ -131,4 +196,8 @@ export function isTextual(el: Element): el is Element & { text: string } {
 
 export function isBox(el: Element | undefined): el is ShapeElement | TextElement {
   return !!el && (el.type === 'shape' || el.type === 'text');
+}
+
+export function isContainer(el: Element | undefined): el is ShapeElement {
+  return !!el && el.type === 'shape' && isContainerKind(el.shape);
 }

@@ -65,9 +65,69 @@ function speech(w: number, h: number): string {
 }
 
 export const CORNER_RADIUS = 6;
+/** Sequence participant header height and swimlane bands. */
+export const PARTICIPANT_HEADER = 48;
+export const ACTOR_HEADER = 92;
+export const POOL_HEADER = 36;
+export const LANE_HEADER = 32;
+export const FRAME_TITLE = 22;
+
+function wave(w: number, h: number, amp: number): string {
+  // Document: flat top, wavy bottom.
+  const y = h - amp;
+  return `M0 0 H${f(w)} V${f(y)} C${f(w * 0.75)} ${f(y - amp * 1.6)} ${f(w * 0.5)} ${f(y + amp * 1.8)} ${f(w * 0.25)} ${f(y + amp * 0.4)} S${f(w * 0.06)} ${f(y - amp * 0.3)} 0 ${f(y)} Z`;
+}
+
+export function cylinderRy(h: number): number {
+  return Math.min(12, h * 0.15);
+}
 
 export function shapeOutline(kind: ShapeKind, w: number, h: number): string {
   switch (kind) {
+    case 'pill':
+    case 'mindRoot':
+      return roundedRect(w, h, h / 2);
+    case 'mind':
+      return roundedRect(w, h, Math.min(12, h / 2));
+    case 'parallelogram': {
+      const k = Math.min(w * 0.2, h * 0.5);
+      return poly([[k, 0], [w, 0], [w - k, h], [0, h]]);
+    }
+    case 'document':
+      return wave(w, h, Math.min(8, h * 0.1));
+    case 'documents': {
+      const o = 6;
+      return wave(w - 2 * o, h - 2 * o, Math.min(7, h * 0.08)).replace(/^/, '');
+    }
+    case 'cylinder': {
+      const ry = cylinderRy(h);
+      return `M0 ${f(ry)} A${f(w / 2)} ${f(ry)} 0 0 1 ${f(w)} ${f(ry)} V${f(h - ry)} A${f(w / 2)} ${f(ry)} 0 0 1 0 ${f(h - ry)} Z`;
+    }
+    case 'delay': {
+      const r = Math.min(h / 2, w / 2);
+      return `M0 0 H${f(w - r)} A${f(r)} ${f(h / 2)} 0 0 1 ${f(w - r)} ${f(h)} H0 Z`;
+    }
+    case 'manualOp': {
+      const k = Math.min(w * 0.15, h * 0.4);
+      return poly([[0, 0], [w, 0], [w - k, h], [k, h]]);
+    }
+    case 'note': {
+      const c = Math.min(16, w / 4, h / 4);
+      return poly([[0, 0], [w - c, 0], [w, c], [w, h], [0, h]]);
+    }
+    case 'subprocess':
+    case 'table':
+    case 'company':
+    case 'person':
+    case 'frame':
+    case 'groupBox':
+    case 'pool':
+    case 'participant':
+    case 'activation':
+    case 'fragment':
+      return roundedRect(w, h, kind === 'person' || kind === 'groupBox' ? 10 : kind === 'activation' || kind === 'fragment' || kind === 'pool' ? 2 : CORNER_RADIUS);
+    case 'actor':
+      return roundedRect(w, Math.min(h, ACTOR_HEADER), 0);
     case 'rect':
       return roundedRect(w, h, CORNER_RADIUS);
     case 'roundRect':
@@ -120,6 +180,53 @@ export function textBox(kind: ShapeKind | 'text', w: number, h: number): Rect {
       return box(PAD_X, PAD_Y, w - 2 * PAD_X, h - SPEECH_TAIL - 2 * PAD_Y);
     case 'sticky':
       return box(16, 16, w - 32, h - 32);
+    case 'pill':
+    case 'mindRoot':
+      return box(Math.min(h / 2, 20), PAD_Y, w - 2 * Math.min(h / 2, 20), h - 2 * PAD_Y);
+    case 'mind':
+      return box(14, 6, w - 28, h - 12);
+    case 'parallelogram': {
+      const k = Math.min(w * 0.2, h * 0.5);
+      return box(k * 0.8 + 6, PAD_Y, w - 1.6 * k - 12, h - 2 * PAD_Y);
+    }
+    case 'document':
+      return box(PAD_X, PAD_Y, w - 2 * PAD_X, h * 0.85 - 2 * PAD_Y);
+    case 'documents':
+      return box(PAD_X, PAD_Y, w - 12 - 2 * PAD_X, (h - 12) * 0.85 - 2 * PAD_Y);
+    case 'cylinder': {
+      const ry = cylinderRy(h);
+      return box(PAD_X, 2 * ry + 4, w - 2 * PAD_X, h - 3 * ry - 8);
+    }
+    case 'subprocess':
+      return box(PAD_X + 10, PAD_Y, w - 2 * PAD_X - 20, h - 2 * PAD_Y);
+    case 'delay':
+      return box(PAD_X, PAD_Y, w - PAD_X - Math.min(h / 2, w / 2) * 0.6, h - 2 * PAD_Y);
+    case 'manualOp': {
+      const k = Math.min(w * 0.15, h * 0.4);
+      return box(k + 4, PAD_Y, w - 2 * k - 8, h - 2 * PAD_Y);
+    }
+    case 'note':
+      return box(14, 12, w - 28, h - 24);
+    case 'frame':
+      return box(0, -FRAME_TITLE, Math.max(40, w), FRAME_TITLE - 4);
+    case 'groupBox':
+      return box(12, 8, w - 24, 20);
+    case 'pool':
+      return box(6, 6, Math.min(w - 12, 240), 22);
+    case 'person':
+      return box(64, 8, w - 76, h - 16);
+    case 'company':
+      return box(PAD_X, 14, w - 2 * PAD_X, h - 22);
+    case 'participant':
+      return box(8, 4, w - 16, PARTICIPANT_HEADER - 8);
+    case 'actor':
+      return box(-24, 66, w + 48, 22);
+    case 'activation':
+      return box(0, 0, w, 0);
+    case 'fragment':
+      return box(72, 4, w - 84, 22);
+    case 'table':
+      return box(8, 4, w - 16, 22);
     default:
       return box(PAD_X, PAD_Y, w - 2 * PAD_X, h - 2 * PAD_Y);
   }

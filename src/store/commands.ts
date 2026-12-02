@@ -3,9 +3,12 @@ import { unionRects } from '../model/geometry';
 import { uid } from '../model/ids';
 import type { ConnectorElement, Element, ElementStyle, Endpoint, Rect, TaslakDocument } from '../model/types';
 import { boundsOf, computeRoute } from '../connectors/route';
+import { isContainer } from '../model/defaults';
+import { descendants, withDescendants } from './containers';
 import { textBox } from '../shapes/outline';
 import { fontSpecOf } from '../shapes/ElementSvg';
 import { layoutText } from '../text/layout';
+import { tableRows } from '../shapes/special';
 import type { DocStore } from './docStore';
 
 export function maxZ(doc: TaslakDocument): number {
@@ -15,9 +18,12 @@ export function maxZ(doc: TaslakDocument): number {
 }
 
 export function addElements(store: DocStore, els: Element[], label = 'Ekle'): void {
-  let z = maxZ(store.getState().doc);
+  const doc = store.getState().doc;
+  let z = maxZ(doc);
+  // New containers are placed behind everything so they never hide content.
+  let low = Math.min(0, ...Object.values(doc.elements).map((e) => e.z));
   store.apply(label, (d) => {
-    for (const el of els) d.elements[el.id] = { ...el, z: ++z } as Element;
+    for (const el of els) d.elements[el.id] = { ...el, z: isContainer(el) && !el.parentId ? --low : ++z } as Element;
   });
 }
 
@@ -32,7 +38,8 @@ export function withAttachedConnectors(doc: TaslakDocument, ids: string[]): stri
 
 export function deleteElements(store: DocStore, ids: string[]): void {
   if (!ids.length) return;
-  const all = withAttachedConnectors(store.getState().doc, ids);
+  const doc = store.getState().doc;
+  const all = withAttachedConnectors(doc, withDescendants(doc, ids));
   store.apply('Sil', (d) => {
     for (const id of all) delete d.elements[id];
   });
@@ -46,6 +53,12 @@ type Draft = { elements: Record<string, Element> };
  * moved, and manual waypoints shift when both bound ends move by the same delta.
  */
 function applyDeltas(d: Draft, deltas: Map<string, { dx: number; dy: number }>): void {
+  // Children follow their container (unless they were moved explicitly too).
+  for (const [id, delta] of [...deltas]) {
+    const el = d.elements[id];
+    if (!el || !isContainer(el)) continue;
+    for (const c of descendants(d as TaslakDocument, id)) if (!deltas.has(c)) deltas.set(c, delta);
+  }
   for (const [id, { dx, dy }] of deltas) {
     const el = d.elements[id];
     if (!el || el.locked) continue;
@@ -106,6 +119,19 @@ export function fitTextHeight(el: Element): void {
   if (el.type === 'connector' || !el.autoGrow) return;
   const kind = el.type === 'shape' ? el.shape : 'text';
   const spec = fontSpecOf(el);
+  if (kind === 'mind' || kind === 'mindRoot') {
+    // Mind-map nodes size to their text: one line up to 240px, then wrap.
+    const pad = kind === 'mind' ? 28 : 2 * Math.min(el.h / 2, 20);
+    const one = layoutText(el.text || ' ', spec, 10000).width;
+    el.w = Math.round(Math.max(kind === 'mind' ? 72 : 120, Math.min(240, one + pad + 2)));
+    const lines = layoutText(el.text || ' ', spec, el.w - pad).height;
+    el.h = Math.max(kind === 'mind' ? 36 : 56, Math.ceil(lines + (kind === 'mind' ? 14 : 18)));
+    return;
+  }
+  if (kind === 'table' && el.type === 'shape') {
+    el.h = Math.ceil(tableRows(el).reduce((a, b) => a + b, 0));
+    return;
+  }
   const needed = (h: number) => layoutText(el.text, spec, textBox(kind, el.w, h).w).height;
   if (el.type === 'text') {
     const h = Math.max(spec.size * 1.4, needed(el.h));
@@ -151,6 +177,7 @@ export function cloneElements(els: Element[], dx: number, dy: number, doc?: Tasl
       if (!groupMap.has(copy.groupId)) groupMap.set(copy.groupId, uid());
       copy.groupId = groupMap.get(copy.groupId)!;
     }
+    if (copy.parentId) copy.parentId = idMap.get(copy.parentId) ?? null;
     if (copy.type === 'connector') {
       const route = doc && el.type === 'connector' ? computeRoute(el, doc) : null;
       const fix = (ep: Endpoint, at: { x: number; y: number } | undefined) => {
@@ -175,12 +202,14 @@ export function cloneElements(els: Element[], dx: number, dy: number, doc?: Tasl
   });
 }
 
-export function duplicate(store: DocStore, ids: string[]): string[] {
+export function duplicate(store: DocStore, ids0: string[]): string[] {
   const { doc } = store.getState();
+  const ids = withDescendants(doc, ids0);
   const els = ids.map((id) => doc.elements[id]).filter((e): e is Element => !!e).sort((a, b) => a.z - b.z);
   const copies = cloneElements(els, 16, 16, doc);
   addElements(store, copies, 'Çoğalt');
-  const newIds = copies.map((c) => c.id);
+  const top = new Set(ids0);
+  const newIds = copies.filter((_, i) => top.has(els[i]!.id)).map((c) => c.id);
   store.setSelection(newIds);
   return newIds;
 }

@@ -1,7 +1,7 @@
 # Integration handbook (host launcher → Taslak)
 
 For whoever adds Taslak to a launcher as a module. Everything below works **without changing Taslak's code**: only
-configuration files and the command line. Updated at the end of every phase (current: **Phase 2**).
+configuration files and the command line. Updated at the end of every phase (current: **Phase 3**).
 
 ## 1. Building and what you get
 ```bash
@@ -10,7 +10,7 @@ npm run tauri build -- --no-bundle     # on Windows
 ```
 Result: **one file**, `src-tauri/target/release/taslak.exe`. No installer. It needs only the Microsoft Edge WebView2
 runtime (preinstalled on Windows 10/11; if missing the app shows a Turkish message and exits with code 10).
-All fonts, icons and scripts are inside the exe (no network access). Optional files next to it:
+All fonts, icons and scripts are inside the exe (no network access), including the elkjs layout Web Worker script. Optional files next to it:
 
 | File | Purpose |
 |---|---|
@@ -105,7 +105,7 @@ To match a launcher's look, edit only the values in `tokens.ts` (the `light` / `
 | `text`, `textMuted`, `textOnAccent` | body text, secondary text, text on accent buttons |
 | `accent`, `accentHover`, `accentSoft` | **the single selection/primary color** (focus rings, selection box, active controls) |
 | `danger` | error toast border |
-| `surface` + `border` | also the contextual toolbar, tool rail, popovers and dialogs |
+| `surface` + `border` | also the contextual toolbar, tool rail, popovers, dialogs and the library / inspector side panels |
 | `canvasBg`, `canvasDot` | infinite canvas and its dot grid |
 | `barBg`, `barText`, `barBorder` | ModuleBar band |
 | `shadow` | very light shadows |
@@ -140,6 +140,7 @@ Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (u
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Phase 3:** new shape kinds and optional element fields (`lanes`, `orientation`, `cells`, `tag`, `operator`, connector `role`) — additive, schema version unchanged. Side panels (library / inspector) remember their open state in WebView local storage. Auto layout runs in a Web Worker (CSP `default-src 'self'` covers it).
 - **Phase 2:** connectors (new element type in `.taslak`, schema version unchanged — older files simply have none), new chrome token `guide`.
 - **Phase 1:** document model + `.taslak` format, editor, save/open dialogs (`tauri-plugin-dialog`), PNG/JPG/PDF export, unsaved-changes prompt. New capabilities: `dialog:allow-open/save/ask`, `core:window:allow-destroy`.
 - **Phase 0:** CLI, tokens, `HostSettingsProvider`, `ModuleBar`/`modules.json`, `ModuleLauncher`, single instance, portable paths, WebView2 check.

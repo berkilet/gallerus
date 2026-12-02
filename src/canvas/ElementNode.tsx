@@ -3,7 +3,8 @@ import { Plus } from 'lucide-react';
 import { memo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
 import { anchorPoint, SIDES } from '../connectors/anchors';
-import { boundEnd, createConnector } from '../model/defaults';
+import { boundEnd, createConnector, isContainerKind } from '../model/defaults';
+import { FRAME_TITLE, LANE_HEADER, POOL_HEADER } from '../shapes/outline';
 import type { BoxElement, Side } from '../model/types';
 import { addElements } from '../store/commands';
 import { ElementSvg } from '../shapes/ElementSvg';
@@ -120,6 +121,35 @@ function QuickAddButtons({ el }: { el: BoxElement }) {
   );
 }
 
+const NO_QUICK_ADD = new Set(['participant', 'actor', 'activation', 'fragment', 'table']);
+
+/**
+ * Containers let clicks through their body (so you can select and rubber-band inside a swimlane or frame);
+ * only the border, the header bands and the title are grab areas.
+ */
+function ContainerGrips({ el }: { el: BoxElement }) {
+  const kind = el.type === 'shape' ? el.shape : 'text';
+  const bands: React.CSSProperties[] = [
+    { left: -4, top: -4, width: el.w + 8, height: 8 },
+    { left: -4, top: el.h - 4, width: el.w + 8, height: 8 },
+    { left: -4, top: -4, width: 8, height: el.h + 8 },
+    { left: el.w - 4, top: -4, width: 8, height: el.h + 8 },
+  ];
+  if (kind === 'pool' && el.type === 'shape') {
+    if (el.orientation === 'vertical') bands.push({ left: 0, top: 0, width: el.w, height: POOL_HEADER + LANE_HEADER });
+    else bands.push({ left: 0, top: 0, width: POOL_HEADER + LANE_HEADER, height: el.h });
+  }
+  if (kind === 'frame') bands.push({ left: 0, top: -FRAME_TITLE, width: Math.max(80, el.w * 0.5), height: FRAME_TITLE });
+  if (kind === 'groupBox') bands.push({ left: 0, top: 0, width: el.w, height: 28 });
+  return (
+    <>
+      {bands.map((style, i) => (
+        <div key={i} className="container-grip" style={style} />
+      ))}
+    </>
+  );
+}
+
 /** React Flow node wrapper around the shared SVG element component. */
 export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps) {
   const el = useDoc((s) => s.doc.elements[id]);
@@ -132,6 +162,7 @@ export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps
   const fresh = useStore(useInteraction, (s) => s.fresh.has(id));
   if (!el || el.type === 'connector') return null;
   const interactive = tool === 'select' && !editing && !el.locked;
+  const container = el.type === 'shape' && isContainerKind(el.shape);
   return (
     <div
       className={`el-node${selected ? ' is-selected' : ''}${el.locked ? ' is-locked' : ''}${target ? ' is-connect-target' : ''}${fresh ? ' is-fresh' : ''}`}
@@ -141,10 +172,11 @@ export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps
       <svg className="el-svg" width={el.w} height={el.h} overflow="visible">
         <ElementSvg el={el} theme={theme} hideText={editing} />
       </svg>
+      {container && <ContainerGrips el={el} />}
       {editing && <TextEditor el={el} color={resolveColors(el, theme).text} />}
-      {interactive && (!selected || connecting) && <ConnectionDots el={el} highlight={target?.side} />}
+      {interactive && !container && (!selected || connecting) && <ConnectionDots el={el} highlight={target?.side} />}
       {selected && single && interactive && !connecting && <TransformHandles el={el} />}
-      {selected && single && interactive && !connecting && el.type === 'shape' && <QuickAddButtons el={el} />}
+      {selected && single && interactive && !connecting && el.type === 'shape' && !container && !NO_QUICK_ADD.has(el.shape) && <QuickAddButtons el={el} />}
     </div>
   );
 });

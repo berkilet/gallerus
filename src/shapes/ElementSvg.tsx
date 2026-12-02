@@ -9,6 +9,8 @@ import { resolveColors } from '../style/resolve';
 import { FONT_FAMILIES, effectiveWeight } from '../text/fonts';
 import { baselineOffset, layoutText, type FontSpec } from '../text/layout';
 import { shapeOutline, textBox } from './outline';
+import { renderSpecial } from './special';
+import { tokens } from '../style/tokens';
 
 const DASH: Record<string, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '1.5 3' };
 
@@ -23,13 +25,18 @@ export function fontSpecOf(el: Element): FontSpec {
   return { font: el.style.font, size: el.style.fontSize, weight: effectiveWeight(el.style.font, el.style.fontWeight) };
 }
 
+/** Kinds that draw their own text inside the special renderer. */
+const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation']);
+
 export const ElementSvg = memo(function ElementSvg({ el, theme, hideText }: ElementSvgProps) {
+  if (el.type === 'connector') return null;
   const colors = resolveColors(el, theme);
   const kind = el.type === 'shape' ? el.shape : 'text';
+  const special = el.type === 'shape' ? renderSpecial({ el, paint: colors, theme, hideText }) : null;
   return (
     <g>
-      {el.type === 'shape' && <ShapeBody el={el} fill={colors.fill} stroke={colors.stroke} />}
-      {!hideText && el.text && <TextBlock el={el} kind={kind} color={colors.text} />}
+      {el.type === 'shape' && (special ?? <ShapeBody el={el} fill={colors.fill} stroke={colors.stroke} />)}
+      {!hideText && el.text && !OWN_TEXT.has(kind) && <TextBlock el={el} kind={kind} color={kind === 'frame' ? tokens[theme].textMuted : colors.text} />}
     </g>
   );
 });
@@ -53,7 +60,7 @@ function ShapeBody({ el, fill, stroke }: { el: Extract<Element, { type: 'shape' 
   );
 }
 
-function TextBlock({ el, kind, color }: { el: Element; kind: Parameters<typeof textBox>[0]; color: string }) {
+function TextBlock({ el, kind, color }: { el: Exclude<Element, { type: 'connector' }>; kind: Parameters<typeof textBox>[0]; color: string }) {
   const spec = fontSpecOf(el);
   const box = textBox(kind, el.w, el.h);
   const layout = layoutText(el.text, spec, box.w);

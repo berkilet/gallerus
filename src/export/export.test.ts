@@ -144,3 +144,23 @@ describe('connectors in export', () => {
     expect(text).toContain('İade');
   }, 30000);
 });
+
+describe('phase 3 shapes in PDF', () => {
+  it('keeps person cards, swimlane lane titles (rotated) and table cells as text', async () => {
+    const { createShape } = await import('../model/defaults');
+    const { createDocument } = await import('../model/document');
+    const doc = createDocument();
+    const els = [
+      createShape('person', 100, 100, { text: 'Ayşe Yılmaz\nHukuk Müdürü\nHukuk Birimi' }),
+      createShape('pool', 700, 400, { text: 'Onay Süreci' }),
+      createShape('table', 100, 400, { cells: [['Şirket', 'Pay'], ['Enerji A.Ş.', '%51']] }),
+      createShape('company', 100, 600, { text: 'Proje Şirketi', tag: 'SPV' }),
+    ];
+    els.forEach((e, i) => ((e.z = i), (doc.elements[e.id] = e)));
+    const bytes = (await renderPdf(doc, { ...opts, page: 'fit', orientation: 'landscape' }))!;
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
+    const text = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    for (const s of ['Ayşe Yılmaz', 'Hukuk Müdürü', 'Kulvar 1', 'Onay Süreci', 'Enerji A.Ş.', '%51', 'SPV', 'AY']) expect(text).toContain(s);
+  }, 30000);
+});

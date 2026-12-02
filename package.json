@@ -23,6 +23,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@xyflow/react": "^13.0.3",
+    "elkjs": "^0.12.2",
     "immer": "^11.2.14",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.86.0",

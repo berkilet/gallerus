@@ -1,7 +1,7 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useViewport } from '@xyflow/react';
 import {
-  AlignCenter, AlignLeft, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, ChevronDown,
+  AlignCenter, AlignLeft, LayoutGrid, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, ChevronDown,
 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { useDocStore } from '../canvas/docContext';
@@ -14,6 +14,7 @@ import { useApp } from '../store/appStore';
 import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
 import { ColorPicker } from './ColorPicker';
 import { ConnectorToolbar } from './ConnectorToolbar';
+import { autoLayoutActive } from './Inspector';
 import type { ConnectorElement } from '../model/types';
 
 const FONTS: { key: FontKey; label: MessageKey }[] = [
@@ -81,7 +82,7 @@ export function ContextToolbar() {
   const conns = els.filter((e): e is ConnectorElement => e.type === 'connector');
   const left = (b.x + b.w / 2) * zoom + vx;
   // Leave room for the rotation handle of a single selection.
-  const gap = els.length === 1 && first.type !== 'connector' ? 82 : 52;
+  const gap = els.length === 1 && first.type !== 'connector' ? 100 : 52;
   let top = b.y * zoom + vy - gap;
   if (top < 8) top = (b.y + b.h) * zoom + vy + 20;
 
@@ -166,6 +167,14 @@ export function ContextToolbar() {
         </div>
       </Pop>
       </>
+      )}
+      {els.length > 1 && (
+        <>
+          <span className="ctx-sep" />
+          <button className="ctx-btn" title={`${t('layout.run')} (Ctrl+Shift+L)`} aria-label={t('layout.run')} onClick={() => void autoLayoutActive()}>
+            <LayoutGrid size={15} />
+          </button>
+        </>
       )}
     </div>
   );

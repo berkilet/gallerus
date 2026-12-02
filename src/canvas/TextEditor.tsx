@@ -8,6 +8,10 @@ import { layoutText, LINE_HEIGHT } from '../text/layout';
 import { useDocStore } from './docContext';
 import { takeEditIntent } from './tools';
 import { quickAdd } from '../store/quickAdd';
+import { addMindNode, applyMindLayout, isMindNode, mindChildren, mindParent, mindRootOf } from '../store/mindmap';
+import type { TaslakDocument } from '../model/types';
+
+const hasMindEdges = (doc: TaslakDocument, id: string) => !!mindParent(doc, id) || mindChildren(doc, id).length > 0;
 import { useInteraction } from './interaction';
 import type { Side } from '../model/types';
 
@@ -50,7 +54,11 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
       // An empty text element is not kept. If it was created in this gesture it vanishes without any history.
       store.cancelGesture();
       if (store.getState().doc.elements[el.id]) deleteElements(store, [el.id]);
-    } else store.endGesture();
+    } else {
+      // Mind-map nodes change width with their text: re-arrange the tree in the same undo step.
+      if (isMindNode(cur) && hasMindEdges(store.getState().doc, el.id)) applyMindLayout(store, mindRootOf(store.getState().doc, el.id));
+      store.endGesture();
+    }
     store.setEditing(null);
   };
 
@@ -87,6 +95,20 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
           e.preventDefault();
           finish();
+        }
+        // Mind map: Enter finishes, Tab finishes and adds a child.
+        if (isMindNode(el) && ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab')) {
+          e.preventDefault();
+          finish();
+          if (e.key === 'Tab') {
+            const id = addMindNode(store, el.id, 'child');
+            if (id) {
+              useInteraction.getState().markFresh([id]);
+              store.setSelection([id]);
+              store.setEditing(id);
+            }
+          }
+          return;
         }
         // Ctrl+Arrow: finish and quick-add a connected shape in that direction (keyboard-only flowcharts).
         const side = (e.ctrlKey || e.metaKey) && ARROW_SIDE[e.key];

@@ -35,6 +35,8 @@ interface InteractionState {
   connecting: boolean;
   /** Pans the canvas so an element is visible (registered by the canvas). */
   reveal: ((id: string) => void) | null;
+  /** Inserts a library item at a client point (null = viewport center). Registered by the canvas. */
+  insertItem: ((itemId: string, client: { x: number; y: number } | null) => void) | null;
   set(patch: Partial<Omit<InteractionState, 'set' | 'markFresh'>>): void;
   markFresh(ids: string[]): void;
 }
@@ -48,6 +50,7 @@ export const useInteraction = create<InteractionState>((set, get) => ({
   fresh: new Set(),
   connecting: false,
   reveal: null,
+  insertItem: null,
   set: (patch) => set(patch),
   markFresh(ids) {
     for (const id of ids) get().reveal?.(id);
