@@ -2,7 +2,7 @@
  * Pure geometry for every shape kind: the SVG outline path and the inner box where text wraps.
  * Shared by the screen renderer and the exporter.
  */
-import type { Rect, ShapeKind } from '../model/types';
+import type { Rect, ShapeKind, WfComponent } from '../model/types';
 
 const f = (n: number) => Math.round(n * 100) / 100;
 
@@ -128,6 +128,14 @@ export function shapeOutline(kind: ShapeKind, w: number, h: number): string {
       return roundedRect(w, h, kind === 'person' || kind === 'groupBox' ? 10 : kind === 'activation' || kind === 'fragment' || kind === 'pool' ? 2 : CORNER_RADIUS);
     case 'actor':
       return roundedRect(w, Math.min(h, ACTOR_HEADER), 0);
+    case 'wfBrowser':
+      return roundedRect(w, h, 8);
+    case 'wfPhone':
+      return roundedRect(w, h, Math.min(40, w / 6));
+    case 'wfTablet':
+      return roundedRect(w, h, Math.min(28, w / 12));
+    case 'wf':
+      return roundedRect(w, h, CORNER_RADIUS);
     case 'rect':
       return roundedRect(w, h, CORNER_RADIUS);
     case 'roundRect':
@@ -227,7 +235,72 @@ export function textBox(kind: ShapeKind | 'text', w: number, h: number): Rect {
       return box(72, 4, w - 84, 22);
     case 'table':
       return box(8, 4, w - 16, 22);
+    case 'wfBrowser':
+      return box(104, 8, Math.max(40, w - 200), 24);
+    case 'wfPhone':
+      return box(28, 10, 64, 18);
+    case 'wfTablet':
+      return box(0, 0, w, 0);
+    case 'wf':
+      return box(8, 4, w - 16, h - 8);
     default:
       return box(PAD_X, PAD_Y, w - 2 * PAD_X, h - 2 * PAD_Y);
   }
+}
+
+/** Height of the browser chrome / phone status bar etc.: the usable content area of a device frame. */
+export function deviceContent(kind: ShapeKind, w: number, h: number): Rect {
+  if (kind === 'wfBrowser') return { x: 0, y: 40, w, h: h - 40 };
+  if (kind === 'wfPhone') return { x: 12, y: 40, w: w - 24, h: h - 64 };
+  if (kind === 'wfTablet') return { x: 20, y: 28, w: w - 40, h: h - 56 };
+  return { x: 0, y: 0, w, h };
+}
+
+export const CARD_IMAGE_RATIO = 0.45;
+
+/** Text box of a wireframe component (local coordinates). */
+export function wfTextBox(c: WfComponent, w: number, h: number): Rect {
+  const b = (x: number, y: number, bw: number, bh: number): Rect => ({ x, y, w: Math.max(8, bw), h: Math.max(4, bh) });
+  switch (c) {
+    case 'button':
+    case 'badge':
+      return b(10, 0, w - 20, h);
+    case 'input':
+    case 'dropdown':
+      return b(12, 0, w - (c === 'dropdown' ? 44 : 24), h);
+    case 'search':
+      return b(36, 0, w - 48, h);
+    case 'datepicker':
+      return b(12, 0, w - 48, h);
+    case 'textarea':
+      return b(12, 10, w - 24, h - 20);
+    case 'checkbox':
+    case 'radio':
+      return b(28, 0, w - 28, h);
+    case 'toggle':
+      return b(48, 0, w - 48, h);
+    case 'heading':
+    case 'paragraph':
+      return b(0, 0, w, h);
+    case 'list':
+      return b(18, 0, w - 18, h);
+    case 'card': {
+      const img = Math.round(h * CARD_IMAGE_RATIO);
+      return b(16, img + 12, w - 32, h - img - 24);
+    }
+    case 'modal':
+      return b(20, 16, w - 56, h - 84);
+    case 'alert':
+      return b(48, 0, w - 64, h);
+    case 'tooltip':
+      return b(10, 0, w - 20, h - 8);
+    default:
+      return b(8, 4, w - 16, h - 8);
+  }
+}
+
+/** Text box for any element (wireframe components dispatch on their component). */
+export function elementTextBox(el: { type: string; shape?: ShapeKind; component?: WfComponent; w: number; h: number }, h = el.h): Rect {
+  if (el.type === 'shape' && el.shape === 'wf' && el.component) return wfTextBox(el.component, el.w, h);
+  return textBox(el.type === 'shape' && el.shape ? el.shape : 'text', el.w, h);
 }

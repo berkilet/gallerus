@@ -30,7 +30,7 @@ const Thumb = memo(function Thumb({ item, theme }: { item: LibraryItem; theme: T
           <ConnectorSvg key={el.id} conn={{ ...el, text: '' }} route={computeRoute(el, doc)} theme={theme} />
         ) : (
           <g key={el.id} transform={`translate(${el.x} ${el.y})`}>
-            <ElementSvg el={el} theme={theme} hideText={el.type === 'shape' && el.w > 60} />
+            <ElementSvg el={el} theme={theme} hideText={el.type === 'shape' && el.shape !== 'wf' && el.w > 60} />
           </g>
         ),
       )}
@@ -51,7 +51,9 @@ export function LibraryPanel() {
   const theme = useApp((s) => s.theme);
   const mode = useApp((s) => s.mode);
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>(() => ({ flowchart: true, general: true, ...loadOpen() }));
+  const [open, setOpen] = useState<Record<string, boolean>>(() => ({ flowchart: true, general: true, wfFrames: true, wfForm: true, wfNav: true, wfContent: true, wfFeedback: true, ...loadOpen() }));
+  // Card mode gets its own library in phase 5; until then it shows the diagram set.
+  const libMode = mode === 'wireframe' ? 'wireframe' : 'diagram';
   const results = useMemo(() => searchLibrary(query, t), [query]);
   const toggle = (id: CategoryId) => {
     const next = { ...open, [id]: !open[id] };
@@ -89,11 +91,11 @@ export function LibraryPanel() {
         <input className="lib-search__input" value={query} placeholder={t('lib.search')} onChange={(e) => setQuery(e.target.value)} aria-label={t('lib.search')} />
       </div>
       <div className="side-panel__scroll">
-        {mode !== 'diagram' && !query && <p className="lib-note">{t('lib.otherMode')}</p>}
+        {mode === 'card' && !query && <p className="lib-note">{t('lib.otherMode')}</p>}
         {query ? (
           results.length ? <div className="lib-grid">{results.map(tile)}</div> : <p className="lib-note">{t('lib.empty')}</p>
         ) : (
-          CATEGORIES.map((c) => (
+          CATEGORIES.filter((c) => c.mode === libMode).map((c) => (
             <section key={c.id} className="lib-section">
               <button className="lib-section__head" onClick={() => toggle(c.id)} aria-expanded={!!open[c.id]}>
                 {open[c.id] ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

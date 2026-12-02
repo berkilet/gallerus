@@ -47,7 +47,48 @@ export type ShapeKind =
   | 'fragment'
   // Mind map
   | 'mindRoot'
-  | 'mind';
+  | 'mind'
+  // Wireframe (SPEC 4.2): device frames are containers, everything else is one 'wf' kind with a component.
+  | 'wfBrowser'
+  | 'wfPhone'
+  | 'wfTablet'
+  | 'wf';
+
+export type WfComponent =
+  // navigation
+  | 'navbar'
+  | 'sidebar'
+  | 'tabs'
+  | 'breadcrumb'
+  | 'pagination'
+  | 'menu'
+  // form
+  | 'button'
+  | 'input'
+  | 'textarea'
+  | 'search'
+  | 'checkbox'
+  | 'radio'
+  | 'toggle'
+  | 'dropdown'
+  | 'slider'
+  | 'datepicker'
+  // content
+  | 'heading'
+  | 'paragraph'
+  | 'list'
+  | 'card'
+  | 'avatar'
+  | 'image'
+  | 'icon'
+  | 'badge'
+  // feedback
+  | 'modal'
+  | 'alert'
+  | 'progress'
+  | 'tooltip';
+
+export type WfState = 'normal' | 'selected' | 'disabled' | 'error';
 
 export interface Lane {
   id: string;
@@ -107,6 +148,14 @@ export interface ShapeElement extends BaseElement {
   tag?: string;
   /** Sequence combined fragment operator. */
   operator?: FragmentOperator;
+  /** Wireframe component (shape 'wf'). Multi-item components keep one item per line of `text`. */
+  component?: WfComponent;
+  /** Wireframe state: selected = checked / active / on. */
+  state?: WfState;
+  /** Button style. */
+  variant?: 'primary' | 'secondary' | 'link';
+  /** Active item index (tabs, nav, menu, pagination) or percentage (slider, progress). */
+  value?: number;
 }
 
 export interface TextElement extends BaseElement {

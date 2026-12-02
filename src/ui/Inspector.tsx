@@ -4,7 +4,8 @@ import { useStore } from 'zustand';
 import { t, type MessageKey } from '../i18n';
 import { runAutoLayout, type LayoutDirection } from '../layout/autoLayout';
 import { FONT_SIZES, isContainer, STROKE_WIDTHS } from '../model/defaults';
-import type { Cap, ConnectorElement, Element, ElementStyle, FragmentOperator, Routing, ShapeElement } from '../model/types';
+import type { Cap, ConnectorElement, Element, ElementStyle, FragmentOperator, Routing, ShapeElement, WfState } from '../model/types';
+import { WF_ICONS } from '../model/wireframe';
 import { HUES, type FillStyle } from '../style/palette';
 import { roles } from '../style/resolve';
 import { useApp } from '../store/appStore';
@@ -298,6 +299,53 @@ function ShapeTextSection({ store, el }: { store: DocStore; el: Exclude<Element,
   );
 }
 
+const INDEXED = new Set(['navbar', 'sidebar', 'tabs', 'pagination', 'menu']);
+const MULTI = new Set(['navbar', 'sidebar', 'tabs', 'breadcrumb', 'pagination', 'menu', 'list']);
+
+/** Wireframe component options: state, button style, value / active item, icon (SPEC 4.2). */
+function WireframeSection({ store, el }: { store: DocStore; el: ShapeElement }) {
+  const set = (patch: Partial<ShapeElement>, label = 'Bileşen') =>
+    store.apply(label, (d) => {
+      const x = d.elements[el.id];
+      if (x?.type === 'shape') Object.assign(x, patch);
+    });
+  const c = el.component!;
+  return (
+    <Section title={`${t('insp.wireframe')} · ${t(`wf.${c}` as MessageKey)}`}>
+      <label className="insp-label">{t('insp.state')}</label>
+      <Seg<WfState>
+        label={t('insp.state')}
+        value={el.state ?? 'normal'}
+        onChange={(state) => set({ state }, 'Durum')}
+        options={(['normal', 'selected', 'disabled', 'error'] as WfState[]).map((v) => ({ v, l: t(`state.${v}` as MessageKey) }))}
+      />
+      {c === 'button' && (
+        <>
+          <label className="insp-label">{t('insp.variant')}</label>
+          <Seg label={t('insp.variant')} value={el.variant ?? 'primary'} onChange={(variant) => set({ variant })} options={(['primary', 'secondary', 'link'] as const).map((v) => ({ v, l: t(`variant.${v}` as MessageKey) }))} />
+        </>
+      )}
+      {(c === 'slider' || c === 'progress') && (
+        <>
+          <label className="insp-label">{t('insp.value')}</label>
+          <input type="range" min={0} max={100} step={5} value={el.value ?? 0} className="insp-range" onChange={(e) => set({ value: Number(e.target.value) }, 'Değer')} />
+        </>
+      )}
+      {INDEXED.has(c) && <NumberField label={t('insp.activeIndex')} value={(el.value ?? 0) + 1} min={1} onCommit={(n) => set({ value: Math.max(0, Math.round(n) - 1) }, 'Etkin öğe')} />}
+      {c === 'icon' && (
+        <select className="text-input insp-select" value={el.text} aria-label={t('insp.icon')} onChange={(e) => setText(store, el.id, e.target.value)}>
+          {WF_ICONS.map((i) => (
+            <option key={i} value={i}>
+              {i}
+            </option>
+          ))}
+        </select>
+      )}
+      {MULTI.has(c) && <p className="lib-note">{t('insp.items')}</p>}
+    </Section>
+  );
+}
+
 function LanesSection({ store, pool }: { store: DocStore; pool: ShapeElement }) {
   return (
     <Section title={t('insp.lanes')}>
@@ -386,6 +434,7 @@ export function Inspector() {
         )}
         {box && <ShapeTextSection store={store} el={box} />}
         {box?.type === 'shape' && box.shape === 'pool' && <LanesSection store={store} pool={box} />}
+        {box?.type === 'shape' && box.shape === 'wf' && box.component && <WireframeSection store={store} el={box} />}
         {single?.type === 'connector' && <ConnectorSection store={store} c={single} />}
         {els.length > 0 && <StyleSection store={store} els={els} />}
         {els.length > 0 && (

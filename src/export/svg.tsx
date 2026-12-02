@@ -63,12 +63,19 @@ export function backgroundColor(bg: ExportBackground, theme: ThemeName): string 
   return bg;
 }
 
-export function usedFonts(els: Element[]): { font: FontKey; weight: FontWeight }[] {
+const FAMILY_KEY = new Map(Object.values(FONT_FAMILIES).map((f) => [f.css, f.key]));
+
+/**
+ * Fonts actually used by the rendered SVG (family + weight of every <text>). Components may draw text at other
+ * weights than their style says (button labels, card titles…), so the markup — not the model — is the source.
+ */
+export function usedFonts(svgMarkup: string): { font: FontKey; weight: FontWeight }[] {
   const seen = new Map<string, { font: FontKey; weight: FontWeight }>();
-  for (const el of els) {
-    if (!el.text) continue;
-    const weight = effectiveWeight(el.style.font, el.style.fontWeight);
-    seen.set(`${el.style.font}-${weight}`, { font: el.style.font, weight });
+  for (const m of svgMarkup.matchAll(/<text\b[^>]*?font-family="([^"]+)"[^>]*?font-weight="(\d+)"/g)) {
+    const font = FAMILY_KEY.get(m[1]!);
+    if (!font) continue;
+    const weight = effectiveWeight(font, Number(m[2]) as FontWeight);
+    seen.set(`${font}-${weight}`, { font, weight });
   }
   return [...seen.values()];
 }
@@ -114,7 +121,7 @@ export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = 
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${box.w}" height="${box.h}" ` +
     `viewBox="${box.x} ${box.y} ${box.w} ${box.h}">${style}${body}</svg>`;
-  return { svg, width: box.w, height: box.h, fonts: usedFonts(els) };
+  return { svg, width: box.w, height: box.h, fonts: usedFonts(body) };
 }
 
 /** @font-face rules with base64 TTF data so an SVG <img> renders with the exact app fonts. */

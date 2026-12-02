@@ -5,16 +5,24 @@
 import type { MessageKey } from '../i18n';
 import { createConnector, createShape, createText, freeEnd } from '../model/defaults';
 import type { Point } from '../model/geometry';
-import type { ConnectorElement, Element, ElementStyle, ShapeElement, ShapeKind } from '../model/types';
+import type { ConnectorElement, Element, ElementStyle, ShapeElement, ShapeKind, WfComponent } from '../model/types';
+import { createWf } from '../model/wireframe';
 
-export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence';
-export const CATEGORIES: { id: CategoryId; label: MessageKey }[] = [
-  { id: 'flowchart', label: 'lib.cat.flowchart' },
-  { id: 'general', label: 'lib.cat.general' },
-  { id: 'swimlane', label: 'lib.cat.swimlane' },
-  { id: 'org', label: 'lib.cat.org' },
-  { id: 'mindmap', label: 'lib.cat.mindmap' },
-  { id: 'sequence', label: 'lib.cat.sequence' },
+export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback';
+/** Library mode a category belongs to (the mode switcher picks the visible set). */
+export type LibraryMode = 'diagram' | 'wireframe';
+export const CATEGORIES: { id: CategoryId; label: MessageKey; mode: LibraryMode }[] = [
+  { id: 'flowchart', label: 'lib.cat.flowchart', mode: 'diagram' },
+  { id: 'general', label: 'lib.cat.general', mode: 'diagram' },
+  { id: 'swimlane', label: 'lib.cat.swimlane', mode: 'diagram' },
+  { id: 'org', label: 'lib.cat.org', mode: 'diagram' },
+  { id: 'mindmap', label: 'lib.cat.mindmap', mode: 'diagram' },
+  { id: 'sequence', label: 'lib.cat.sequence', mode: 'diagram' },
+  { id: 'wfFrames', label: 'lib.cat.wfFrames', mode: 'wireframe' },
+  { id: 'wfNav', label: 'lib.cat.wfNav', mode: 'wireframe' },
+  { id: 'wfForm', label: 'lib.cat.wfForm', mode: 'wireframe' },
+  { id: 'wfContent', label: 'lib.cat.wfContent', mode: 'wireframe' },
+  { id: 'wfFeedback', label: 'lib.cat.wfFeedback', mode: 'wireframe' },
 ];
 
 export interface LibraryItem {
@@ -96,7 +104,51 @@ export const LIBRARY: LibraryItem[] = [
   { id: 'sq-note', category: 'sequence', label: 'lib.note', keywords: 'not note açıklama', create: shape('note', { text: 'Not' }) },
   { id: 'sq-loop', category: 'sequence', label: 'lib.loop', keywords: 'loop döngü tekrar fragment', create: shape('fragment', { operator: 'loop', text: '[her kayıt için]' }) },
   { id: 'sq-alt', category: 'sequence', label: 'lib.alt', keywords: 'alt alternatif koşul fragment', create: shape('fragment', { operator: 'alt', text: '[onaylandı]' }) },
+
+  // Wireframe (SPEC 4.2)
+  { id: 'wf-browser', category: 'wfFrames', label: 'wf.browser', keywords: 'tarayıcı browser masaüstü web pencere desktop', create: shape('wfBrowser') },
+  { id: 'wf-phone', category: 'wfFrames', label: 'wf.phone', keywords: 'telefon mobil phone mobile iphone android', create: shape('wfPhone') },
+  { id: 'wf-tablet', category: 'wfFrames', label: 'wf.tablet', keywords: 'tablet ipad', create: shape('wfTablet') },
+  wf('wfNav', 'navbar', 'wf.navbar', 'navbar üst menü header gezinme'),
+  wf('wfNav', 'sidebar', 'wf.sidebar', 'sidebar yan menü kenar çubuğu'),
+  wf('wfNav', 'tabs', 'wf.tabs', 'sekmeler tabs'),
+  wf('wfNav', 'breadcrumb', 'wf.breadcrumb', 'breadcrumb ekmek kırıntısı yol'),
+  wf('wfNav', 'pagination', 'wf.pagination', 'sayfalama pagination'),
+  wf('wfNav', 'menu', 'wf.menu', 'menü açılır menu context'),
+  wf('wfForm', 'button', 'wf.button', 'buton button düğme birincil primary'),
+  wf('wfForm', 'button', 'wf.buttonSecondary', 'buton ikincil secondary', { variant: 'secondary', text: 'Vazgeç' }, 'wf-button-secondary'),
+  wf('wfForm', 'button', 'wf.buttonLink', 'link buton bağlantı', { variant: 'link', text: 'Şifremi unuttum', w: 160 }, 'wf-button-link'),
+  wf('wfForm', 'input', 'wf.input', 'metin girişi input alan text field'),
+  wf('wfForm', 'textarea', 'wf.textarea', 'textarea çok satırlı'),
+  wf('wfForm', 'search', 'wf.search', 'arama search'),
+  wf('wfForm', 'checkbox', 'wf.checkbox', 'checkbox onay kutusu'),
+  wf('wfForm', 'radio', 'wf.radio', 'radio seçenek'),
+  wf('wfForm', 'toggle', 'wf.toggle', 'toggle anahtar switch'),
+  wf('wfForm', 'dropdown', 'wf.dropdown', 'dropdown açılır liste select'),
+  wf('wfForm', 'slider', 'wf.slider', 'slider kaydırıcı'),
+  wf('wfForm', 'datepicker', 'wf.datepicker', 'tarih seçici date takvim'),
+  wf('wfContent', 'heading', 'wf.heading', 'başlık heading'),
+  wf('wfContent', 'paragraph', 'wf.paragraph', 'paragraf lorem metin'),
+  wf('wfContent', 'list', 'wf.list', 'liste madde list'),
+  { id: 'wf-table', category: 'wfContent', label: 'wf.table', keywords: 'tablo table grid', create: shape('table', { style: st({ color: 'gray' }), cells: [['Ad', 'Durum', 'Tarih'], ['Ayşe Yılmaz', 'Aktif', '12.03.2025'], ['Mehmet Kaya', 'Beklemede', '10.03.2025']] }) },
+  wf('wfContent', 'card', 'wf.card', 'kart card'),
+  wf('wfContent', 'avatar', 'wf.avatar', 'avatar profil kullanıcı'),
+  wf('wfContent', 'image', 'wf.image', 'görsel resim image yer tutucu placeholder'),
+  wf('wfContent', 'icon', 'wf.icon', 'ikon icon simge'),
+  wf('wfContent', 'badge', 'wf.badge', 'rozet badge etiket'),
+  wf('wfFeedback', 'modal', 'wf.modal', 'modal diyalog dialog pencere'),
+  wf('wfFeedback', 'alert', 'wf.alert', 'toast uyarı alert bildirim'),
+  wf('wfFeedback', 'progress', 'wf.progress', 'ilerleme progress yükleniyor'),
+  wf('wfFeedback', 'tooltip', 'wf.tooltip', 'tooltip ipucu'),
 ];
+
+function wf(category: CategoryId, component: WfComponent, label: MessageKey, keywords: string, patch: Partial<ShapeElement> = {}, id = `wf-${component}`): LibraryItem {
+  return { id, category, label, keywords: `wireframe ${keywords}`, create: (at) => [createWf(component, at.x, at.y, patch)] };
+}
+
+export function categoryMode(id: CategoryId): LibraryMode {
+  return CATEGORIES.find((c) => c.id === id)!.mode;
+}
 
 export function normalize(s: string): string {
   return s.toLocaleLowerCase('tr-TR').normalize('NFC');

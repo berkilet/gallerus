@@ -55,12 +55,16 @@ export const SHAPE_SIZES: Record<ShapeKind, [number, number]> = {
   fragment: [400, 200],
   mindRoot: [176, 64],
   mind: [128, 40],
+  wfBrowser: [1024, 672],
+  wfPhone: [360, 720],
+  wfTablet: [768, 1024],
+  wf: [160, 40],
 };
 
 /** Kinds that hold other elements (children have parentId = container id). */
-export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox'];
+export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox', 'wfBrowser', 'wfPhone', 'wfTablet'];
 /** Kinds whose height must not auto-grow from text. */
-const FIXED_HEIGHT: ShapeKind[] = ['pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment'];
+const FIXED_HEIGHT: ShapeKind[] = ['pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment', 'wfBrowser', 'wfPhone', 'wfTablet'];
 
 const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   sticky: { color: 'yellow', fill: 'tint', align: 'left', valign: 'top', font: 'inter' },
@@ -78,6 +82,10 @@ const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   mindRoot: { color: 'purple', fill: 'solid', fontSize: 16, fontWeight: 700 },
   mind: { color: 'blue' },
   pill: { color: 'green' },
+  wfBrowser: { color: 'blue', align: 'left', fontSize: 12 },
+  wfPhone: { color: 'blue', fontSize: 12 },
+  wfTablet: { color: 'blue', fontSize: 12 },
+  wf: { color: 'blue', align: 'left', fontSize: 14 },
   cylinder: { color: 'teal' },
 };
 
@@ -95,6 +103,10 @@ function extrasFor(shape: ShapeKind): Partial<ShapeElement> {
       return { cells: [['Başlık 1', 'Başlık 2', 'Başlık 3'], ['', '', ''], ['', '', '']] };
     case 'fragment':
       return { operator: 'loop' };
+    case 'wfBrowser':
+      return { text: 'https://ornek.com' };
+    case 'wfPhone':
+      return { text: '9:41' };
     default:
       return {};
   }

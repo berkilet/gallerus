@@ -18,7 +18,7 @@ import { useStore } from 'zustand';
 import { t } from '../i18n';
 import { createShape, createText, GRID, isBox, isContainer } from '../model/defaults';
 import { elementBounds, unionRects } from '../model/geometry';
-import type { Element, Rect } from '../model/types';
+import type { Element, ElementStyle, Rect, ShapeKind, WfComponent } from '../model/types';
 import { boundsOf, computeRoute } from '../connectors/route';
 import { quickAdd } from '../store/quickAdd';
 import { addMindNode, isMindNode } from '../store/mindmap';
@@ -51,7 +51,9 @@ import { ToolRail } from '../ui/ToolRail';
 import * as clipboard from './clipboard';
 import { DocStoreContext } from './docContext';
 import { ElementNode } from './ElementNode';
-import { bufferTyped, setEditIntent, TOOL_KEYS, useTool, type Tool } from './tools';
+import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './tools';
+import { useApp } from '../store/appStore';
+import { createWf } from '../model/wireframe';
 
 /** Dot spacing: 3 × the 8px grid unit. */
 const DOT_GAP = 24;
@@ -149,10 +151,16 @@ function isTypingTarget(t: EventTarget | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 }
 
+/** Default look of new elements per mode: wireframe mode draws lo-fi gray shapes. */
+function modeStyle(): Partial<ElementStyle> {
+  return useApp.getState().mode === 'wireframe' ? { color: 'gray' } : {};
+}
+
 function createForTool(tool: Tool, x: number, y: number): Element | null {
   if (tool === 'select' || tool === 'hand' || tool === 'connector') return null;
   if (tool === 'text') return createText(x, y);
-  return createShape(tool, x, y);
+  if (tool.startsWith('wf:')) return createWf(tool.slice(3) as WfComponent, x, y);
+  return createShape(tool as ShapeKind, x, y, { style: modeStyle() as ElementStyle });
 }
 
 function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
@@ -297,15 +305,22 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         if (!isBox(el) || !box) return;
         const vp = rf.getViewport();
         const b = elementBounds(el);
-        const m = 80;
-        const sx = b.x * vp.zoom + vp.x;
-        const sy = b.y * vp.zoom + vp.y;
-        let dx = 0;
-        let dy = 0;
-        if (sx < m) dx = m - sx;
-        else if (sx + b.w * vp.zoom > box.width - m) dx = box.width - m - (sx + b.w * vp.zoom);
-        if (sy < m) dy = m - sy;
-        else if (sy + b.h * vp.zoom > box.height - m) dy = box.height - m - (sy + b.h * vp.zoom);
+        // Leave the view alone while the element's center is comfortably visible.
+        const cxs = (b.x + b.w / 2) * vp.zoom + vp.x;
+        const cys = (b.y + b.h / 2) * vp.zoom + vp.y;
+        if (cxs > 40 && cxs < box.width - 40 && cys > 40 && cys < box.height - 40 && (b.w * vp.zoom > box.width / 2 || b.h * vp.zoom > box.height / 2)) return;
+        // Pan only as much as needed; elements larger than the view are aligned at their start edge.
+        const axis = (start: number, size: number, view: number) => {
+          const m = Math.min(80, view / 6);
+          const s0 = start * vp.zoom;
+          const len = size * vp.zoom;
+          if (len > view - 2 * m) return s0 < 0 || s0 > view - m ? m - s0 : 0;
+          if (s0 < m) return m - s0;
+          if (s0 + len > view - m) return view - m - (s0 + len);
+          return 0;
+        };
+        const dx = axis(b.x + vp.x / vp.zoom, b.w, box.width);
+        const dy = axis(b.y + vp.y / vp.zoom, b.h, box.height);
         if (dx || dy) void rf.setViewport({ x: vp.x + dx, y: vp.y + dy, zoom: vp.zoom }, { duration: 160 });
       },
     });
@@ -377,7 +392,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const target = e.target as HTMLElement;
       if (!target.classList.contains('react-flow__pane')) return;
       const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      createAt(createShape('roundRect', p.x, p.y), true);
+      createAt(createShape('roundRect', p.x, p.y, { style: modeStyle() as ElementStyle }), true);
     },
     [rf, createAt],
   );
@@ -500,7 +515,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         setEditIntent({ type: 'replace', text: e.key });
         return startEditing(sel[0]!);
       }
-      const nextTool = TOOL_KEYS[k];
+      const nextTool = toolKeysFor(useApp.getState().mode)[k];
       if (nextTool && !e.shiftKey) setTool(nextTool);
     };
     const onKeyUp = (e: KeyboardEvent) => e.key === 'Alt' && setAltDown(false);

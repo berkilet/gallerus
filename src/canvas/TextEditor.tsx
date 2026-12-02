@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Element } from '../model/types';
 import { fontSpecOf } from '../shapes/ElementSvg';
-import { textBox } from '../shapes/outline';
+import { elementTextBox } from '../shapes/outline';
 import { deleteElements, setText } from '../store/commands';
 import { FONT_FAMILIES } from '../text/fonts';
 import { layoutText, LINE_HEIGHT } from '../text/layout';
@@ -62,9 +62,8 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
     store.setEditing(null);
   };
 
-  const kind = el.type === 'shape' ? el.shape : 'text';
   const spec = fontSpecOf(el);
-  const box = textBox(kind, el.w, el.h);
+  const box = elementTextBox(el);
   const lh = spec.size * LINE_HEIGHT;
   const height = Math.max(lh, layoutText(el.text, spec, box.w).height);
   const { valign, align } = el.style;

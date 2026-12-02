@@ -1,11 +1,12 @@
 import * as Popover from '@radix-ui/react-popover';
 import {
-  Circle, Cloud, Diamond, MoveUpRight, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
+  Circle, Cloud, Diamond, Image as ImageIcon, MoveUpRight, RectangleEllipsis, TextCursorInput, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
   StickyNote, Triangle, Type, type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useTool, type Tool } from '../canvas/tools';
 import { t, type MessageKey } from '../i18n';
+import { useApp } from '../store/appStore';
 
 interface ToolDef {
   tool: Tool;
@@ -25,6 +26,19 @@ const MAIN: ToolDef[] = [
   { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
 ];
 
+/** Wireframe mode: components instead of flowchart shapes (B button, I input, X image). */
+const WIREFRAME: ToolDef[] = [
+  { tool: 'select', icon: MousePointer2, label: 'tool.select', key: 'V' },
+  { tool: 'hand', icon: Hand, label: 'tool.hand', key: 'H' },
+  { tool: 'rect', icon: Square, label: 'shape.rect', key: 'R' },
+  { tool: 'wf:button', icon: RectangleEllipsis, label: 'wf.button', key: 'B' },
+  { tool: 'wf:input', icon: TextCursorInput, label: 'wf.input', key: 'I' },
+  { tool: 'wf:image', icon: ImageIcon, label: 'wf.image', key: 'X' },
+  { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
+  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
+];
+
 const MORE: ToolDef[] = [
   { tool: 'roundRect', icon: RectangleHorizontal, label: 'shape.roundRect' },
   { tool: 'triangle', icon: Triangle, label: 'shape.triangle' },
@@ -37,6 +51,8 @@ const MORE: ToolDef[] = [
 /** Vertical tool strip on the left of the canvas. */
 export function ToolRail() {
   const { tool, setTool } = useTool();
+  const mode = useApp((s) => s.mode);
+  const main = mode === 'wireframe' ? WIREFRAME : MAIN;
   const [open, setOpen] = useState(false);
   const moreActive = MORE.some((m) => m.tool === tool);
   const btn = (d: ToolDef) => (
@@ -56,9 +72,9 @@ export function ToolRail() {
   );
   return (
     <div className="tool-rail" role="toolbar" aria-orientation="vertical">
-      {MAIN.slice(0, 2).map(btn)}
+      {main.slice(0, 2).map(btn)}
       <span className="tool-rail__sep" />
-      {MAIN.slice(2).map(btn)}
+      {main.slice(2).map(btn)}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <button className="rail-btn" aria-pressed={moreActive} aria-label={t('tool.moreShapes')} title={t('tool.moreShapes')}>

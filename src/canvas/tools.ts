@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import type { ShapeKind } from '../model/types';
+import type { ShapeKind, WfComponent } from '../model/types';
 
-export type Tool = 'select' | 'hand' | 'text' | 'connector' | ShapeKind;
+export type Tool = 'select' | 'hand' | 'text' | 'connector' | ShapeKind | `wf:${WfComponent}`;
 
 interface ToolState {
   tool: Tool;
@@ -24,6 +24,24 @@ export const TOOL_KEYS: Record<string, Tool> = {
   n: 'sticky',
   a: 'connector',
 };
+
+/** Wireframe mode replaces the flowchart letters with component shortcuts (SPEC 4: modes change shortcuts). */
+export const WIREFRAME_KEYS: Record<string, Tool> = {
+  v: 'select',
+  h: 'hand',
+  r: 'rect',
+  t: 'text',
+  n: 'sticky',
+  a: 'connector',
+  b: 'wf:button',
+  i: 'wf:input',
+  x: 'wf:image',
+  o: 'wf:avatar',
+};
+
+export function toolKeysFor(mode: string): Record<string, Tool> {
+  return mode === 'wireframe' ? WIREFRAME_KEYS : TOOL_KEYS;
+}
 
 /** How the inline editor should start (set right before `setEditing`). */
 export type EditIntent = { type: 'replace'; text: string } | { type: 'append'; text: string } | { type: 'end' } | { type: 'selectAll' };

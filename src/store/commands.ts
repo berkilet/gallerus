@@ -5,7 +5,7 @@ import type { ConnectorElement, Element, ElementStyle, Endpoint, Rect, TaslakDoc
 import { boundsOf, computeRoute } from '../connectors/route';
 import { isContainer } from '../model/defaults';
 import { descendants, withDescendants } from './containers';
-import { textBox } from '../shapes/outline';
+import { elementTextBox } from '../shapes/outline';
 import { fontSpecOf } from '../shapes/ElementSvg';
 import { layoutText } from '../text/layout';
 import { tableRows } from '../shapes/special';
@@ -128,18 +128,29 @@ export function fitTextHeight(el: Element): void {
     el.h = Math.max(kind === 'mind' ? 36 : 56, Math.ceil(lines + (kind === 'mind' ? 14 : 18)));
     return;
   }
+  if (kind === 'wf' && el.type === 'shape' && el.component === 'list') {
+    // Lists: each item wraps on its own, with a small gap between items.
+    const w = el.w - 18;
+    const hs = el.text.split('\n').map((it) => layoutText(it || ' ', spec, w).height + 4);
+    el.h = Math.max(spec.size * 1.4, Math.ceil(hs.reduce((a, b) => a + b, 0) - 4));
+    return;
+  }
+  if (kind === 'wf' && el.type === 'shape' && (el.component === 'heading' || el.component === 'paragraph')) {
+    el.h = Math.max(Math.ceil(spec.size * 1.4), Math.ceil(layoutText(el.text || ' ', spec, el.w).height));
+    return;
+  }
   if (kind === 'table' && el.type === 'shape') {
     el.h = Math.ceil(tableRows(el).reduce((a, b) => a + b, 0));
     return;
   }
-  const needed = (h: number) => layoutText(el.text, spec, textBox(kind, el.w, h).w).height;
+  const needed = (h: number) => layoutText(el.text, spec, elementTextBox(el, h).w).height;
   if (el.type === 'text') {
     const h = Math.max(spec.size * 1.4, needed(el.h));
     el.h = Math.ceil(h);
     return;
   }
   let h = el.h;
-  for (let i = 0; i < 400 && textBox(kind, el.w, h).h < needed(h); i++) h += 8;
+  for (let i = 0; i < 400 && elementTextBox(el, h).h < needed(h); i++) h += 8;
   el.h = h;
 }
 

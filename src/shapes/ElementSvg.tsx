@@ -8,8 +8,9 @@ import type { ThemeName } from '../style/palette';
 import { resolveColors } from '../style/resolve';
 import { FONT_FAMILIES, effectiveWeight } from '../text/fonts';
 import { baselineOffset, layoutText, type FontSpec } from '../text/layout';
-import { shapeOutline, textBox } from './outline';
+import { shapeOutline, elementTextBox, textBox } from './outline';
 import { renderSpecial } from './special';
+import { renderDevice, renderWireframe } from './wireframe';
 import { tokens } from '../style/tokens';
 
 const DASH: Record<string, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '1.5 3' };
@@ -26,13 +27,20 @@ export function fontSpecOf(el: Element): FontSpec {
 }
 
 /** Kinds that draw their own text inside the special renderer. */
-const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation']);
+const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation', 'wf', 'wfBrowser', 'wfPhone', 'wfTablet']);
 
 export const ElementSvg = memo(function ElementSvg({ el, theme, hideText }: ElementSvgProps) {
   if (el.type === 'connector') return null;
   const colors = resolveColors(el, theme);
   const kind = el.type === 'shape' ? el.shape : 'text';
-  const special = el.type === 'shape' ? renderSpecial({ el, paint: colors, theme, hideText }) : null;
+  const special =
+    el.type !== 'shape'
+      ? null
+      : el.shape === 'wf'
+        ? renderWireframe(el, theme, hideText)
+        : el.shape === 'wfBrowser' || el.shape === 'wfPhone' || el.shape === 'wfTablet'
+          ? renderDevice(el, theme, hideText)
+          : renderSpecial({ el, paint: colors, theme, hideText });
   return (
     <g>
       {el.type === 'shape' && (special ?? <ShapeBody el={el} fill={colors.fill} stroke={colors.stroke} />)}
@@ -62,7 +70,7 @@ function ShapeBody({ el, fill, stroke }: { el: Extract<Element, { type: 'shape' 
 
 function TextBlock({ el, kind, color }: { el: Exclude<Element, { type: 'connector' }>; kind: Parameters<typeof textBox>[0]; color: string }) {
   const spec = fontSpecOf(el);
-  const box = textBox(kind, el.w, el.h);
+  const box = kind === 'text' ? textBox(kind, el.w, el.h) : elementTextBox(el);
   const layout = layoutText(el.text, spec, box.w);
   const { align, valign } = el.style;
   const top = valign === 'top' ? box.y : valign === 'bottom' ? box.y + box.h - layout.height : box.y + (box.h - layout.height) / 2;

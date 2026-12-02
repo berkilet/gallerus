@@ -4,7 +4,7 @@ import { memo, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
 import { anchorPoint, SIDES } from '../connectors/anchors';
 import { boundEnd, createConnector, isContainerKind } from '../model/defaults';
-import { FRAME_TITLE, LANE_HEADER, POOL_HEADER } from '../shapes/outline';
+import { deviceContent, FRAME_TITLE, LANE_HEADER, POOL_HEADER } from '../shapes/outline';
 import type { BoxElement, Side } from '../model/types';
 import { addElements } from '../store/commands';
 import { ElementSvg } from '../shapes/ElementSvg';
@@ -121,7 +121,7 @@ function QuickAddButtons({ el }: { el: BoxElement }) {
   );
 }
 
-const NO_QUICK_ADD = new Set(['participant', 'actor', 'activation', 'fragment', 'table']);
+const NO_QUICK_ADD = new Set(['participant', 'actor', 'activation', 'fragment', 'table', 'wf']);
 
 /**
  * Containers let clicks through their body (so you can select and rubber-band inside a swimlane or frame);
@@ -141,6 +141,12 @@ function ContainerGrips({ el }: { el: BoxElement }) {
   }
   if (kind === 'frame') bands.push({ left: 0, top: -FRAME_TITLE, width: Math.max(80, el.w * 0.5), height: FRAME_TITLE });
   if (kind === 'groupBox') bands.push({ left: 0, top: 0, width: el.w, height: 28 });
+  if (kind === 'wfBrowser') bands.push({ left: 0, top: 0, width: el.w, height: 40 });
+  if (kind === 'wfPhone' || kind === 'wfTablet') {
+    const c = deviceContent(kind, el.w, el.h);
+    bands.push({ left: 0, top: 0, width: el.w, height: c.y }, { left: 0, top: c.y + c.h, width: el.w, height: el.h - c.y - c.h });
+    bands.push({ left: 0, top: 0, width: c.x, height: el.h }, { left: c.x + c.w, top: 0, width: el.w - c.x - c.w, height: el.h });
+  }
   return (
     <>
       {bands.map((style, i) => (

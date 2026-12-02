@@ -135,6 +135,8 @@ async function insideContainer(doc: TaslakDocument, c: ShapeElement, direction: 
   const isPool = c.shape === 'pool';
   const vertical = c.orientation === 'vertical';
   const dir: LayoutDirection = isPool ? (vertical ? 'DOWN' : 'RIGHT') : direction;
+  // Frames, group boxes and device mock-ups are only re-arranged when their content forms a flow.
+  if (!isPool && !edges.length) return;
   const rel = await elkLayout(doc, ids, edges, 'layered', dir);
   if (!isPool) {
     const top = c.shape === 'groupBox' ? 28 + 16 : CONTAINER_PAD;

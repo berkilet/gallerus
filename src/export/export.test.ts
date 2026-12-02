@@ -164,3 +164,22 @@ describe('phase 3 shapes in PDF', () => {
     for (const s of ['Ayşe Yılmaz', 'Hukuk Müdürü', 'Kulvar 1', 'Onay Süreci', 'Enerji A.Ş.', '%51', 'SPV', 'AY']) expect(text).toContain(s);
   }, 30000);
 });
+
+describe('wireframe fonts in PDF', () => {
+  it('embeds every weight the components draw with (button labels are 500)', async () => {
+    const { createWf } = await import('../model/wireframe');
+    const { createDocument } = await import('../model/document');
+    const doc = createDocument();
+    const els = [createWf('button', 100, 50, { text: 'Giriş yap' }), createWf('badge', 300, 50, { text: 'Canlı' }), createWf('card', 100, 300, { text: 'Şirket özeti\nİçerik' })];
+    els.forEach((e, i) => ((e.z = i), (doc.elements[e.id] = e)));
+    const out = buildSvg(doc, opts)!;
+    expect(out.fonts.map((f) => `${f.font}-${f.weight}`).sort()).toEqual(['inter-400', 'inter-500', 'inter-700']);
+    const bytes = (await renderPdf(doc, { ...opts, page: 'fit', orientation: 'landscape' }))!;
+    const raw = Buffer.from(bytes).toString('latin1');
+    expect(raw).not.toMatch(/\/BaseFont \/Times/);
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
+    const text = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    for (const s of ['Giriş yap', 'Canlı', 'Şirket özeti', 'İçerik']) expect(text).toContain(s);
+  }, 30000);
+});

@@ -67,3 +67,15 @@ Format: **decision** — reason.
 - **Fit to screen** now uses model bounds (`fitBounds`) with room for the tool rail and zoom bar, instead of React Flow's rendered-node bounds (unreliable with `onlyRenderVisibleElements`).
 - **Rotate handle** moved further up (46px) so it no longer collides with the top "+" quick-add button.
 - **elkjs is EPL-2.0** (file-level weak copyleft, unmodified, used as a library) — listed in `licenses/THIRD-PARTY.md`.
+
+## Phase 4
+- **Wireframe components are one shape kind `wf`** with a `component` field (28 components) plus `state` (`normal | selected | disabled | error`), `variant` (button: primary / secondary / link) and `value` (active item index for navbar/sidebar/tabs/menu/pagination, percentage for slider/progress). Multi-item components (navbar, sidebar, tabs, breadcrumb, pagination, menu, list) keep one item per line of `text`, so they are edited inline like any text; for the navbar the first line is the brand. The wireframe table reuses the general `table` shape in gray.
+- **Device frames** (`wfBrowser`, `wfPhone`, `wfTablet`) are containers like Frame: components dropped inside become children and move with the device; their chrome bands are the grab areas. Browser text = URL, phone text = status-bar time.
+- **9-slice**: every component is drawn from pixel constants (corner radius 6/8/10, paddings, control sizes, font size) against the current width/height, so resizing never stretches corners, paddings or text — only the free space grows. A unit test checks that the radius and font size stay the same at a different size.
+- **Lo-fi palette**: neutral grays (own light/dark values in `shapes/wireframe.tsx`) plus ONE accent taken from the element's color (default blue, changeable like any shape). Error uses the palette red, success (selected alert) the palette green, disabled = 45% opacity.
+- **Icons** in wireframes are 14 hand-drawn 24×24 stroke icons (no external assets); the full searchable icon set is Phase 7.
+- **Modes**: the library shows the categories of the active mode (Wireframe: Çerçeveler, Navigasyon, Form, İçerik, Geri bildirim); search always covers everything. Card mode still shows the diagram set until Phase 5. Wireframe mode changes the tool rail and shortcuts (B button, I input, X image placeholder, O avatar; R/T/N/A/V/H as before) and makes new plain shapes gray.
+- **Quick add "+"** and connection dots are not shown on wireframe components (wireframes are laid out, not linked); arrows can still be drawn with the arrow tool.
+- **Auto layout** never rearranges the content of frames / devices / group boxes unless it is connected by arrows (it used to pack unconnected children).
+- **Export fonts are taken from the rendered SVG** (every `<text>` family + weight), not from element styles: components draw labels at other weights (buttons 500, card titles 700). Found during acceptance: before the fix such labels fell back to Times in PDF ("Giri_ yap"). Covered by a test.
+- **Reveal (auto-pan) is gentler**: the view only pans when a new/edited element's center is not comfortably visible, and large elements are aligned at their start edge.

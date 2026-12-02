@@ -1,7 +1,7 @@
 # Integration handbook (host launcher → Taslak)
 
 For whoever adds Taslak to a launcher as a module. Everything below works **without changing Taslak's code**: only
-configuration files and the command line. Updated at the end of every phase (current: **Phase 3**).
+configuration files and the command line. Updated at the end of every phase (current: **Phase 4**).
 
 ## 1. Building and what you get
 ```bash
@@ -140,6 +140,7 @@ Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (u
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Phase 4:** wireframe components (`shape: 'wf'` with `component/state/variant/value`) and device frames — additive, schema version unchanged. No new host-facing settings.
 - **Phase 3:** new shape kinds and optional element fields (`lanes`, `orientation`, `cells`, `tag`, `operator`, connector `role`) — additive, schema version unchanged. Side panels (library / inspector) remember their open state in WebView local storage. Auto layout runs in a Web Worker (CSP `default-src 'self'` covers it).
 - **Phase 2:** connectors (new element type in `.taslak`, schema version unchanged — older files simply have none), new chrome token `guide`.
 - **Phase 1:** document model + `.taslak` format, editor, save/open dialogs (`tauri-plugin-dialog`), PNG/JPG/PDF export, unsaved-changes prompt. New capabilities: `dialog:allow-open/save/ask`, `core:window:allow-destroy`.
