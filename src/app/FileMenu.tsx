@@ -1,0 +1,33 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { ChevronDown } from 'lucide-react';
+import { t } from '../i18n';
+import { useApp } from '../store/appStore';
+
+export function FileMenu() {
+  const s = useApp();
+  const item = (label: string, keys: string, onSelect: () => void) => (
+    <Menu.Item className="menu-item menu-item--row" onSelect={onSelect}>
+      <span>{label}</span>
+      <kbd>{keys}</kbd>
+    </Menu.Item>
+  );
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="module-btn" aria-label={t('menu.file')}>
+        {t('menu.file')}
+        <ChevronDown size={12} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="popover menu" sideOffset={6} align="start">
+          {item(t('menu.new'), 'Ctrl+N', s.newTab)}
+          {item(t('menu.open'), 'Ctrl+O', () => void s.openWithDialog())}
+          <Menu.Separator className="menu-sep" />
+          {item(t('menu.save'), 'Ctrl+S', () => void s.save())}
+          {item(t('menu.saveAs'), 'Ctrl+Shift+S', () => void s.save(true))}
+          <Menu.Separator className="menu-sep" />
+          {item(t('menu.export'), 'Ctrl+Shift+E', () => s.setExportOpen(true))}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}

@@ -19,3 +19,20 @@ Format: **decision** — reason.
 - **Canvas interaction**: wheel pans, Ctrl+wheel zooms, Space/middle/right drag pans, left-drag is selection (per spec shortcuts).
 - **TypeScript 5.9** (not 7) and **Vite 8 / Vitest 5** — TS 7 is the native port and ecosystem typings are not settled.
 - **No Playwright yet** — optional in spec; Phase 0 visual checks were done with Chromium screenshots and a real Tauri binary under Xvfb.
+
+## Phase 1
+- **Colors in the model are hue references** (`style.color = "blue"`) plus a fill style (`tint | solid | outline | transparent`). Roles (`bg/fill/stroke/text`) are resolved at render time per theme — equivalent to storing `"blue.fill"` tokens but keeps one field instead of three. Custom colors store a hex and derive the four roles (`style/resolve.ts`).
+- **React Flow is only the viewport/selection/drag engine.** The document lives in our Zustand store (per tab); nodes are derived from it (cached per element object, so unchanged elements keep their node). Node size is set from the model (`width/height`), not measured.
+- **Own resize/rotate handles** instead of `NodeResizer`: they work in the element's rotated frame (`resizeRect` keeps the opposite edge fixed in world space, unit tested). Shift = keep aspect ratio / snap rotation to 15°; resize edges snap to the 8px grid unless Alt is held; rotation softly snaps to 0/90/180/270.
+- **Gestures**: drag, resize, rotate and an inline-text session each become ONE undo step (`beginGesture/endGesture`, Immer patches concatenated). Creating a text element and abandoning it empty is cancelled without leaving history.
+- **Text alignment uses TextLayout widths** (`<tspan x>` computed per line, always `text-anchor: start`), never the renderer's own measurement. Screen, PNG and PDF therefore share a single measuring source. Fonts are measured with `canvas.measureText` after `document.fonts.ready`.
+- **Weights**: only Inter ships 500; other families map 500 → 400 (`effectiveWeight`) in both layout and rendering, so nothing is synthesized.
+- **Auto-grow** only grows shapes (in 8px steps); text elements fit their height exactly. Width never changes automatically.
+- **Typing with exactly one element selected edits its text**, even for letters that are tool shortcuts (R, O, …). Tool letters act when nothing (or several things) is selected. Enter edits with all text selected; Esc / Ctrl+Enter / clicking elsewhere finishes.
+- **Color picker** merges "hue × role" into a grid of hue × fill style (Açık ton / Dolu / Yalnızca kenar) — one click sets both. Then transparent + stroke style, custom hex (native color input + hex field) and the last 8 custom colors (localStorage).
+- **PDF**: `jsPDF` (unit pt, 1 px = 0.75 pt) + `svg2pdf.js`. Fonts are registered as `addFont(file, family, 'normal', weight)` so jsPDF's style key (`normal`/`bold`/`500normal`) matches what svg2pdf looks up; `putOnlyUsedFonts` keeps the file clean. A4/A3 scale the drawing down to fit inside a 28 pt margin (never up).
+- **PNG/JPG**: the SVG embeds the used TTFs as base64 `@font-face` before being drawn into a scaled canvas. JPG never has transparency: "transparent" falls back to white.
+- **File writing** goes through two Rust commands (`write_text_file`, `write_binary_file` – base64) with atomic temp-file + rename. Paths come only from native dialogs (`tauri-plugin-dialog`).
+- **Unsaved changes**: closing a tab or the window asks (native dialog). An empty untitled tab never asks.
+- **Group (Ctrl+G) and the inspector** are not in Phase 1's list; grouping arrives with Phase 2/3 tooling, the inspector in Phase 3.
+- Browser fallback (`npm run dev` without Tauri): open uses a file input, save/export download the file. Only for development.

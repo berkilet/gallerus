@@ -1,0 +1,112 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { FontKey, FontWeight } from '../text/fonts';
+import { setMeasurer } from '../text/layout';
+import { fontkitMeasurer, fontPath } from '../text/testMeasurer';
+import { setFontLoader } from './fontData';
+import { pdfLayout, renderPdf } from './pdf';
+import { acceptanceDocument } from './sample';
+import { buildSvg } from './svg';
+
+const FAMILY: Record<string, FontKey> = { Inter: 'inter', 'Source Serif 4': 'serif', 'JetBrains Mono': 'mono', Caveat: 'hand' };
+
+/** jsdom has no layout engine: give svg2pdf a fontkit-backed getBBox / canvas measureText. */
+function polyfillTextMeasurement() {
+  const measure = (text: string, family: string, size: number, weight: number) =>
+    fontkitMeasurer(text, { font: FAMILY[family.replace(/["']/g, '').split(',')[0]!.trim()] ?? 'inter', size, weight: (weight >= 600 ? 700 : weight >= 500 ? 500 : 400) as FontWeight });
+  const weightOf = (w: string | null) => (w === 'bold' ? 700 : w === 'normal' || !w ? 400 : Number(w));
+  (SVGElement.prototype as unknown as { getBBox: () => DOMRect }).getBBox = function (this: SVGElement) {
+    const size = parseFloat(this.getAttribute('font-size') ?? '16');
+    const width = measure(this.textContent ?? '', this.getAttribute('font-family') ?? 'Inter', size, weightOf(this.getAttribute('font-weight')));
+    return { x: 0, y: 0, width, height: size } as DOMRect;
+  };
+  HTMLCanvasElement.prototype.getContext = function () {
+    return {
+      font: '16px Inter',
+      measureText(this: { font: string }, text: string) {
+        const m = /(\d+|bold|normal)?\s*([\d.]+)px\s+(.+)$/.exec(this.font);
+        return { width: measure(text, m?.[3] ?? 'Inter', Number(m?.[2] ?? 16), weightOf(m?.[1] ?? null)) };
+      },
+    };
+  } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}
+
+beforeAll(() => {
+  polyfillTextMeasurement();
+  setMeasurer(fontkitMeasurer);
+  setFontLoader(async (font, weight) => new Uint8Array(readFileSync(fontPath(font, weight))));
+});
+
+const opts = { theme: 'light' as const, margin: 24, background: 'white' as const, grid: false };
+
+describe('SVG export', () => {
+  it('matches the snapshot and never uses foreignObject', () => {
+    const out = buildSvg(acceptanceDocument(), opts)!;
+    expect(out.svg).not.toMatch(/foreignObject/i);
+    expect(out.svg).toContain('Şirket İşleyişi – Onay Süreci');
+    expect(out.svg).toMatchSnapshot();
+  });
+
+  it('dark theme re-colors from palette tokens', () => {
+    const light = buildSvg(acceptanceDocument(), opts)!.svg;
+    const dark = buildSvg(acceptanceDocument(), { ...opts, theme: 'dark' })!.svg;
+    expect(light).toContain('#E8F1FC');
+    expect(dark).not.toContain('#E8F1FC');
+    expect(dark).toContain('#1E2E45');
+  });
+
+  it('exports only the requested elements', () => {
+    const all = buildSvg(acceptanceDocument(), opts)!;
+    const one = buildSvg(acceptanceDocument(), { ...opts, ids: ['s2'] })!;
+    expect(one.width).toBeLessThan(all.width);
+    expect(one.svg).toContain('Talep oluşturulur');
+    expect(one.svg).not.toContain('Uygun mu?');
+  });
+
+  it('collects the used fonts', () => {
+    const out = buildSvg(acceptanceDocument(), opts)!;
+    const keys = out.fonts.map((f) => `${f.font}-${f.weight}`).sort();
+    expect(keys).toEqual(['hand-400', 'inter-400', 'inter-700']);
+  });
+
+  it('returns null for an empty selection', () => {
+    expect(buildSvg(acceptanceDocument(), { ...opts, ids: [] })).toBeNull();
+  });
+
+  it('adds grid dots and background when requested', () => {
+    const out = buildSvg(acceptanceDocument(), { ...opts, grid: true, background: 'transparent' })!.svg;
+    expect(out).toContain('<circle');
+    expect(out).not.toMatch(/^<svg[^>]*><rect/);
+  });
+});
+
+describe('PDF export', () => {
+  it('embeds fonts and keeps Turkish text extractable', async () => {
+    const bytes = (await renderPdf(acceptanceDocument(), { ...opts, page: 'fit', orientation: 'landscape' }))!;
+    const raw = Buffer.from(bytes).toString('latin1');
+    expect(raw.startsWith('%PDF-')).toBe(true);
+    // TrueType font programs are embedded (FontFile2) for each used font.
+    expect((raw.match(/\/FontFile2/g) ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(raw).toMatch(/\/BaseFont \/Inter/);
+
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
+    const page = await pdf.getPage(1);
+    const content = await page.getTextContent();
+    const text = content.items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    expect(text).toContain('Şirket İşleyişi – Onay Süreci');
+    expect(text).toContain('çğıİöşü');
+    expect(text).toContain('ÇĞIÖŞÜ');
+    expect(text).toContain('Hukuk görüşü');
+  }, 30000);
+
+  it('fits A4 pages with margins, centred', () => {
+    const L = pdfLayout(2000, 1000, 'a4', 'landscape');
+    expect(L.pageW).toBeCloseTo(841.89);
+    expect(L.w).toBeLessThanOrEqual(841.89 - 56 + 0.01);
+    expect(L.x).toBeCloseTo((L.pageW - L.w) / 2);
+    const fit = pdfLayout(800, 600, 'fit', 'portrait');
+    expect(fit).toEqual({ pageW: 600, pageH: 450, x: 0, y: 0, w: 600, h: 450 });
+  });
+});

@@ -59,6 +59,20 @@ fn write_app_settings(app: AppHandle, json: String) -> Result<(), String> {
     write_atomic(file, json.as_bytes())
 }
 
+/// Writes a user-chosen document (.taslak). Atomic, so a crash never leaves a truncated file.
+#[tauri::command]
+fn write_text_file(path: String, content: String) -> Result<(), String> {
+    write_atomic(Path::new(&path), content.as_bytes())
+}
+
+/// Writes export output (PNG/JPG/PDF) sent from the frontend as base64.
+#[tauri::command]
+fn write_binary_file(path: String, base64: String) -> Result<(), String> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(base64).map_err(|e| e.to_string())?;
+    write_atomic(Path::new(&path), &bytes)
+}
+
 #[tauri::command]
 fn load_modules(app: AppHandle) -> modules::ModulesConfig {
     modules::load(paths::get(&app).modules_file.as_deref())
@@ -82,7 +96,9 @@ fn write_atomic(file: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    let tmp: PathBuf = file.with_extension("tmp");
+    let mut name = file.file_name().map(|n| n.to_os_string()).unwrap_or_default();
+    name.push(".tmp");
+    let tmp: PathBuf = file.with_file_name(name);
     fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     fs::rename(&tmp, file).map_err(|e| e.to_string())
 }
@@ -113,6 +129,7 @@ pub fn run() {
     }));
 
     let result = builder
+        .plugin(tauri_plugin_dialog::init())
         .manage(Launch(launch))
         .invoke_handler(tauri::generate_handler![
             get_launch_args,
@@ -122,6 +139,8 @@ pub fn run() {
             read_settings_map,
             read_app_settings,
             write_app_settings,
+            write_text_file,
+            write_binary_file,
             load_modules,
             launch_module
         ])
@@ -130,5 +149,22 @@ pub fn run() {
     if let Err(e) = result {
         eprintln!("Taslak failed to start: {e}");
         std::process::exit(EXIT_STARTUP_FAILED);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_atomic_creates_dirs_and_replaces_content() {
+        let dir = std::env::temp_dir().join(format!("taslak-write-{}", std::process::id()));
+        let file = dir.join("sub").join("doc.taslak");
+        write_atomic(&file, b"one").unwrap();
+        write_atomic(&file, "İkinci çğış".as_bytes()).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), "İkinci çğış");
+        assert!(!dir.join("sub").join("doc.taslak.tmp").exists());
+        assert_eq!(read_optional(&dir.join("missing.json")).unwrap(), None);
+        let _ = fs::remove_dir_all(&dir);
     }
 }

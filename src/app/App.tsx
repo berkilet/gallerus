@@ -3,10 +3,39 @@ import { useEffect } from 'react';
 import { Canvas } from '../canvas/Canvas';
 import { t } from '../i18n';
 import { useApp } from '../store/appStore';
+import { ExportDialog } from '../ui/ExportDialog';
+import { FileMenu } from './FileMenu';
 import { ModeSwitcher } from './ModeSwitcher';
 import { ModuleBar } from './ModuleBar';
 import { TabBar } from './TabBar';
 import { installWebviewGuards } from './webviewGuards';
+
+/** App-level shortcuts (file + tabs). Canvas shortcuts live in the canvas. */
+function useAppShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const s = useApp.getState();
+      const k = e.key.toLowerCase();
+      const run = (f: () => unknown) => {
+        e.preventDefault();
+        void f();
+      };
+      if (k === 's') return run(() => s.save(e.shiftKey));
+      if (k === 'o') return run(s.openWithDialog);
+      if (k === 'n') return run(s.newTab);
+      if (k === 'w') return run(() => s.closeTab(s.activeTabId));
+      if (k === 'e' && e.shiftKey) return run(() => s.setExportOpen(true));
+      if (e.key === 'Tab') {
+        const i = s.tabs.findIndex((x) => x.id === s.activeTabId);
+        const n = s.tabs[(i + (e.shiftKey ? -1 : 1) + s.tabs.length) % s.tabs.length]!;
+        return run(() => s.activateTab(n.id));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
 
 export function App() {
   const s = useApp();
@@ -16,6 +45,7 @@ export function App() {
     void s.init();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useAppShortcuts();
 
   useEffect(() => {
     document.title = t('app.name');
@@ -23,6 +53,7 @@ export function App() {
 
   if (!s.ready) return null;
   const ThemeIcon = s.theme === 'dark' ? Sun : Moon;
+  const tab = s.activeTab();
 
   return (
     <div className="app" data-mode={s.mode}>
@@ -32,6 +63,7 @@ export function App() {
         modules={s.modules.modules}
         position={s.modules.position}
         onLaunch={(m) => void s.launchModule(m)}
+        menus={<FileMenu />}
         center={<ModeSwitcher mode={s.mode} onChange={s.setMode} />}
         actions={
           <button className="icon-btn" aria-label={t('theme.toggle')} title={s.theme === 'dark' ? t('theme.light') : t('theme.dark')} onClick={s.toggleTheme}>
@@ -39,15 +71,16 @@ export function App() {
           </button>
         }
       />
-      <TabBar tabs={s.tabs} activeId={s.activeTabId} onActivate={s.activateTab} onClose={s.closeTab} onNew={s.newTab} />
+      <TabBar tabs={s.tabs} activeId={s.activeTabId} onActivate={s.activateTab} onClose={(id) => void s.closeTab(id)} onNew={s.newTab} />
       <main className="workspace">
-        <Canvas key={s.activeTabId} theme={s.theme} />
+        <Canvas key={tab.id} store={tab.store} theme={s.theme} />
         {s.toast && (
           <div className={`toast${s.toast.kind === 'error' ? ' toast--error' : ''}`} role="status" key={s.toast.id}>
             {s.toast.message}
           </div>
         )}
       </main>
+      <ExportDialog />
     </div>
   );
 }

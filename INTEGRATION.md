@@ -1,7 +1,7 @@
 # Integration handbook (host launcher → Taslak)
 
 For whoever adds Taslak to a launcher as a module. Everything below works **without changing Taslak's code**: only
-configuration files and the command line. Updated at the end of every phase (current: **Phase 0**).
+configuration files and the command line. Updated at the end of every phase (current: **Phase 1**).
 
 ## 1. Building and what you get
 ```bash
@@ -32,6 +32,9 @@ taslak.exe [--theme=light|dark|system] [--file=<path.taslak>] [--settings=<path.
 | `--file=` | Opens the `.taslak` file in a tab. A bare `path.taslak` argument works too. Relative paths resolve against the caller's working directory. |
 | `--settings=` | Path to an external JSON settings file read through the key mapping (§3.3). |
 | anything else | Ignored silently. `--key value` is accepted as well as `--key=value`. |
+
+`.taslak` files are UTF-8 JSON: `{ "app": "taslak", "schemaVersion": 1, "id": "…", "elements": [ … ] }` (elements ordered by z).
+Older versions are migrated on open; files from a newer schema are refused with a message.
 
 **Single instance:** starting Taslak while it is running does not open a second window. The existing window is raised
 and a `--file` is opened in a **new tab**. The second process exits immediately with code 0.
@@ -102,6 +105,7 @@ To match a launcher's look, edit only the values in `tokens.ts` (the `light` / `
 | `text`, `textMuted`, `textOnAccent` | body text, secondary text, text on accent buttons |
 | `accent`, `accentHover`, `accentSoft` | **the single selection/primary color** (focus rings, selection box, active controls) |
 | `danger` | error toast border |
+| `surface` + `border` | also the contextual toolbar, tool rail, popovers and dialogs |
 | `canvasBg`, `canvasDot` | infinite canvas and its dot grid |
 | `barBg`, `barText`, `barBorder` | ModuleBar band |
 | `shadow` | very light shadows |
@@ -129,5 +133,11 @@ Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (u
 7. Treat exit codes 10/11 as "WebView2 missing"/"startup failure" in the launcher.
 8. Verify: cold start from an arbitrary folder, `--theme=dark`, a shortcut click, a second launch with `--file`.
 
+## 4b. Window behaviour relevant to a host
+- Closing the window with unsaved documents shows a native confirmation (Yes/No). A launcher that kills the process
+  skips it — prefer closing the window normally.
+- File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
+
 ## Changelog
+- **Phase 1:** document model + `.taslak` format, editor, save/open dialogs (`tauri-plugin-dialog`), PNG/JPG/PDF export, unsaved-changes prompt. New capabilities: `dialog:allow-open/save/ask`, `core:window:allow-destroy`.
 - **Phase 0:** CLI, tokens, `HostSettingsProvider`, `ModuleBar`/`modules.json`, `ModuleLauncher`, single instance, portable paths, WebView2 check.

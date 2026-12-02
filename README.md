@@ -3,7 +3,7 @@
 Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
 The project brief is in [SPEC.md](SPEC.md); design decisions in [DECISIONS.md](DECISIONS.md); host-launcher integration in [INTEGRATION.md](INTEGRATION.md).
 
-**Status:** Phase 0 (skeleton, design system, integration hooks) complete.
+**Status:** Phase 1 (core editor and export) complete.
 
 ## Requirements
 - Node.js LTS (22+), npm
@@ -34,21 +34,37 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 ## Keyboard shortcuts (implemented so far)
 | Key | Action |
 |---|---|
-| Wheel | Pan |
+| V / H | Select / hand tool |
+| R / O / D / T / N | Box / ellipse / diamond / text / sticky note (then click on the canvas) |
+| Double-click empty canvas | New rounded box, typing immediately |
+| Double-click shape, Enter, or just start typing | Edit text (Esc or click elsewhere to finish) |
+| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo / redo |
+| Ctrl+C / X / V, Ctrl+D | Copy / cut / paste, duplicate |
+| Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |
+| Ctrl+A, Delete | Select all, delete |
+| Arrow keys (Shift) | Nudge 1 px (8 px) |
+| Ctrl+] / Ctrl+[ | Bring to front / send to back |
+| Shift while resizing / rotating | Keep aspect ratio / 15° steps |
+| Alt (hold) | Temporarily disable grid snapping |
+| Wheel, Space+drag, middle drag | Pan |
 | Ctrl + wheel | Zoom |
-| Space + drag | Pan |
 | Shift + 1 | Fit all |
-
-Tool shortcuts (V, H, R, O, D, A, T, N, C, P), Ctrl+K etc. arrive with their phases.
+| Ctrl+N / O / S / Shift+S / W | New tab / open / save / save as / close tab |
+| Ctrl+Shift+E | Export (PNG, JPG, PDF) |
+| Ctrl+Tab | Next tab |
 
 ## Architecture (summary)
 ```
-src/app       shell: ModuleBar, mode switcher, tabs, webview guards
-src/host      HostSettingsProvider, ModuleLauncher, Tauri backend wrapper
-src/style     tokens.ts (single source), palette, themes, global CSS
-src/text      FontRegistry (TextLayout comes in Phase 1)
-src/canvas    React Flow canvas
-src/store     Zustand app store
+src/app       shell: ModuleBar, file menu, mode switcher, tabs, webview guards
+src/host      HostSettingsProvider, ModuleLauncher, Tauri backend wrapper (files, dialogs)
+src/model     document types, defaults, geometry, .taslak (de)serialization + migrations
+src/style     tokens.ts (single source), palette, color resolution, themes, global CSS
+src/text      FontRegistry, TextLayout (the only text measuring / line breaking)
+src/shapes    pure SVG element component + shape outlines (screen AND export)
+src/canvas    React Flow integration: nodes, handles, inline text editor, tools, clipboard, shortcuts
+src/store     app store (tabs) + per-document store with Immer-patch undo/redo, commands
+src/export    model → SVG → PNG/JPG (canvas) / PDF (jsPDF + svg2pdf, embedded TTFs)
+src/ui        contextual toolbar, color picker, tool rail, export dialog
 src/i18n      Turkish (default) / English strings
 src-tauri     Rust shell: CLI args, paths, single instance, module launcher, WebView2 check
 ```

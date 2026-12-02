@@ -11,6 +11,8 @@ export interface ModuleBarProps {
   /** Where the module shortcuts sit. */
   position?: 'left' | 'right';
   onLaunch: (m: ModuleEntry) => void;
+  /** App menus placed right after the brand (File menu). */
+  menus?: ReactNode;
   /** Centered content (mode switcher). */
   center?: ReactNode;
   /** The app's own items placed at the far right (theme toggle etc.). */
@@ -21,7 +23,7 @@ export interface ModuleBarProps {
  * Top band (SPEC 2.4): app name/icon, optional launcher shortcuts from modules.json and the app's own items.
  * With an empty module list only the app's own items are rendered.
  */
-export function ModuleBar({ appName, appIcon, modules, position = 'right', onLaunch, center, actions }: ModuleBarProps) {
+export function ModuleBar({ appName, appIcon, modules, position = 'right', onLaunch, menus, center, actions }: ModuleBarProps) {
   const shortcuts =
     modules.length > 0 ? (
       <nav className="module-bar__section" aria-label="Modüller">
@@ -53,6 +55,7 @@ export function ModuleBar({ appName, appIcon, modules, position = 'right', onLau
           {appIcon && <img src={appIcon} alt="" draggable={false} />}
           <span>{appName}</span>
         </div>
+        {menus && <div className="module-bar__section">{menus}</div>}
         {position === 'left' && shortcuts}
         <div className="module-bar__center">{center}</div>
         {position === 'right' && shortcuts && (

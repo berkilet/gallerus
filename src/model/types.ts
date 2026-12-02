@@ -1,0 +1,88 @@
+/**
+ * Document model (SPEC 3.6). Elements are a discriminated union on `type`.
+ * Colors are stored as palette references (a hue name) so themes re-color diagrams automatically;
+ * a raw hex is only stored when the user picks a custom color.
+ */
+import type { FillStyle, Hue } from '../style/palette';
+import type { FontKey, FontWeight } from '../text/fonts';
+
+export const SCHEMA_VERSION = 1;
+
+/** Palette hue ("blue") or custom "#rrggbb". */
+export type ColorRef = Hue | `#${string}`;
+
+export type ShapeKind =
+  | 'rect'
+  | 'roundRect'
+  | 'ellipse'
+  | 'diamond'
+  | 'triangle'
+  | 'hexagon'
+  | 'star'
+  | 'cloud'
+  | 'speech'
+  | 'sticky';
+
+export type StrokeStyle = 'solid' | 'dashed' | 'dotted';
+export type HAlign = 'left' | 'center' | 'right';
+export type VAlign = 'top' | 'middle' | 'bottom';
+
+export interface ElementStyle {
+  color: ColorRef;
+  fill: FillStyle;
+  stroke: StrokeStyle;
+  strokeWidth: number;
+  font: FontKey;
+  fontSize: number;
+  fontWeight: FontWeight;
+  align: HAlign;
+  valign: VAlign;
+  /** Explicit text color; null = automatic from the fill (SPEC 6.1). */
+  textColor: ColorRef | null;
+}
+
+export interface BaseElement {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Degrees, clockwise, around the element center. */
+  rotation: number;
+  z: number;
+  /** Container (swimlane / frame / column) — used from Phase 3. */
+  parentId: string | null;
+  groupId: string | null;
+  locked: boolean;
+  style: ElementStyle;
+}
+
+export interface ShapeElement extends BaseElement {
+  type: 'shape';
+  shape: ShapeKind;
+  text: string;
+  /** Grow the shape when text overflows. */
+  autoGrow: boolean;
+}
+
+export interface TextElement extends BaseElement {
+  type: 'text';
+  text: string;
+  autoGrow: boolean;
+}
+
+export type Element = ShapeElement | TextElement;
+export type ElementType = Element['type'];
+
+export interface TaslakDocument {
+  schemaVersion: typeof SCHEMA_VERSION;
+  id: string;
+  elements: Record<string, Element>;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}

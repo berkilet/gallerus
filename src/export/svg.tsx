@@ -1,0 +1,115 @@
+/**
+ * Model → standalone SVG string (SPEC 9). Every export format starts here. Uses the same <ElementSvg> as the
+ * screen. No foreignObject.
+ */
+import { renderToStaticMarkup } from 'react-dom/server';
+import { sortedElements } from '../model/document';
+import { elementBounds, unionRects } from '../model/geometry';
+import type { Element, Rect, TaslakDocument } from '../model/types';
+import { ElementSvg } from '../shapes/ElementSvg';
+import type { ThemeName } from '../style/palette';
+import { tokens } from '../style/tokens';
+import { FONT_FAMILIES, effectiveWeight, type FontKey, type FontWeight } from '../text/fonts';
+import { loadFont, toBase64 } from './fontData';
+
+export type ExportBackground = 'transparent' | 'white' | 'theme' | `#${string}`;
+
+export interface SvgExportOptions {
+  theme: ThemeName;
+  /** Only these elements (selection / frame); all when omitted. */
+  ids?: string[];
+  margin: number;
+  background: ExportBackground;
+  grid: boolean;
+}
+
+export interface SvgExport {
+  svg: string;
+  width: number;
+  height: number;
+  /** Fonts (family + weight) actually used by the exported text. */
+  fonts: { font: FontKey; weight: FontWeight }[];
+}
+
+const DOT_GAP = 24;
+/** Extra space so strokes and shadows at the edge are not clipped. */
+const BLEED = 4;
+
+export function exportElements(doc: TaslakDocument, ids?: string[]): Element[] {
+  const all = sortedElements(doc);
+  if (!ids) return all;
+  const set = new Set(ids);
+  return all.filter((e) => set.has(e.id));
+}
+
+export function contentBounds(els: Element[]): Rect | null {
+  return unionRects(els.map(elementBounds));
+}
+
+export function backgroundColor(bg: ExportBackground, theme: ThemeName): string | null {
+  if (bg === 'transparent') return null;
+  if (bg === 'white') return '#FFFFFF';
+  if (bg === 'theme') return tokens[theme].canvasBg;
+  return bg;
+}
+
+export function usedFonts(els: Element[]): { font: FontKey; weight: FontWeight }[] {
+  const seen = new Map<string, { font: FontKey; weight: FontWeight }>();
+  for (const el of els) {
+    if (!el.text) continue;
+    const weight = effectiveWeight(el.style.font, el.style.fontWeight);
+    seen.set(`${el.style.font}-${weight}`, { font: el.style.font, weight });
+  }
+  return [...seen.values()];
+}
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function GridDots({ box, color }: { box: Rect; color: string }) {
+  const dots: React.ReactElement[] = [];
+  const x0 = Math.ceil(box.x / DOT_GAP) * DOT_GAP;
+  const y0 = Math.ceil(box.y / DOT_GAP) * DOT_GAP;
+  for (let x = x0; x <= box.x + box.w; x += DOT_GAP)
+    for (let y = y0; y <= box.y + box.h; y += DOT_GAP) dots.push(<circle key={`${x}:${y}`} cx={x} cy={y} r={0.8} fill={color} />);
+  return <g>{dots}</g>;
+}
+
+/** Builds the SVG. `fontCss` (optional) is injected as a <style> block — used by the raster path. */
+export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = ''): SvgExport | null {
+  const els = exportElements(doc, opts.ids);
+  const b = contentBounds(els);
+  if (!b) return null;
+  const m = opts.margin + BLEED;
+  const box: Rect = { x: Math.floor(b.x - m), y: Math.floor(b.y - m), w: Math.ceil(b.w + 2 * m), h: Math.ceil(b.h + 2 * m) };
+  const bg = backgroundColor(opts.background, opts.theme);
+  const body = renderToStaticMarkup(
+    <>
+      {bg && <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={bg} />}
+      {opts.grid && <GridDots box={box} color={tokens[opts.theme].canvasDot} />}
+      {els.map((el) => (
+        <g
+          key={el.id}
+          transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}
+        >
+          <ElementSvg el={el} theme={opts.theme} />
+        </g>
+      ))}
+    </>,
+  );
+  const style = fontCss ? `<defs><style>${fontCss}</style></defs>` : '';
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="${box.w}" height="${box.h}" ` +
+    `viewBox="${box.x} ${box.y} ${box.w} ${box.h}">${style}${body}</svg>`;
+  return { svg, width: box.w, height: box.h, fonts: usedFonts(els) };
+}
+
+/** @font-face rules with base64 TTF data so an SVG <img> renders with the exact app fonts. */
+export async function fontFaceCss(fonts: { font: FontKey; weight: FontWeight }[]): Promise<string> {
+  const rules = await Promise.all(
+    fonts.map(async ({ font, weight }) => {
+      const b64 = toBase64(await loadFont(font, weight));
+      return `@font-face{font-family:"${FONT_FAMILIES[font].css}";font-weight:${weight};font-style:normal;src:url(data:font/ttf;base64,${b64}) format("truetype");}`;
+    }),
+  );
+  return rules.join('');
+}

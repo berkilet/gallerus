@@ -1,22 +1,24 @@
 import { create } from 'zustand';
-import { getLanguage, isLanguage, setLanguage, t, type Language } from '../i18n';
+import { setLanguage, t, isLanguage, type Language } from '../i18n';
 import { createLauncher } from '../host/launcher';
 import { backend } from '../host/platform';
 import { ExternalFileSettingsProvider, OwnSettingsProvider } from '../host/settings';
 import type { HostSettings, LaunchArgs, ModuleEntry, ModuleLauncher, ModulesConfig } from '../host/types';
+import { createDocument, deserialize, FILE_EXTENSION, serialize } from '../model/document';
 import { ensureFontsReady } from '../text/fonts';
+import { createCanvasMeasurer, setMeasurer } from '../text/layout';
 import { applyTheme, isThemePref, resolveTheme, type ThemePref } from '../style/theme';
 import type { ChromeTheme } from '../style/tokens';
+import { createDocStore, type DocStore } from './docStore';
 
 export type Mode = 'diagram' | 'wireframe' | 'card';
 
 export interface Tab {
   id: string;
   title: string;
-  /** Absolute path of the .taslak file, when opened from disk. */
+  /** Absolute path of the .taslak file, null while unsaved. */
   path: string | null;
-  /** Raw parsed document (the real document model arrives in Phase 1). */
-  doc: unknown;
+  store: DocStore;
 }
 
 interface ToastState {
@@ -35,28 +37,44 @@ interface AppState {
   activeTabId: string;
   modules: ModulesConfig;
   toast: ToastState | null;
+  exportOpen: boolean;
 
   init(): Promise<void>;
   setThemePref(pref: ThemePref, persist?: boolean): void;
   toggleTheme(): void;
   setMode(mode: Mode): void;
+  activeTab(): Tab;
   newTab(): void;
   openFile(path: string): Promise<void>;
-  closeTab(id: string): void;
+  openWithDialog(): Promise<void>;
+  save(saveAs?: boolean): Promise<boolean>;
+  closeTab(id: string): Promise<void>;
   activateTab(id: string): void;
+  setExportOpen(open: boolean): void;
   launchModule(m: ModuleEntry): Promise<void>;
   showToast(message: string, kind?: 'info' | 'error'): void;
 }
 
 let tabSeq = 0;
-const newId = () => `tab-${++tabSeq}`;
+let untitledSeq = 0;
 const ownSettings = new OwnSettingsProvider();
 let launcher: ModuleLauncher = createLauncher([]);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-function fileTitle(path: string): string {
-  return path.split(/[\\/]/).pop()?.replace(/\.taslak$/i, '') || path;
+function untitledTitle(): string {
+  untitledSeq++;
+  return untitledSeq === 1 ? t('app.untitled') : `${t('app.untitled')} ${untitledSeq}`;
 }
+
+function makeTab(path: string | null = null, title = untitledTitle(), store = createDocStore(createDocument())): Tab {
+  return { id: `tab-${++tabSeq}`, title, path, store };
+}
+
+export function fileTitle(path: string): string {
+  return path.replace(/^(browser|download):/, '').split(/[\\/]/).pop()?.replace(/\.taslak$/i, '') || path;
+}
+
+const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Theme precedence: --theme CLI > external --settings file > own settings > system. */
 export function pickInitialSettings(args: LaunchArgs, own: HostSettings, external: HostSettings | null): HostSettings & { theme: ThemePref } {
@@ -66,16 +84,19 @@ export function pickInitialSettings(args: LaunchArgs, own: HostSettings, externa
   return { theme, language };
 }
 
+const firstTab = makeTab();
+
 export const useApp = create<AppState>((set, get) => ({
   ready: false,
   themePref: 'system',
   theme: 'light',
   language: 'tr',
   mode: 'diagram',
-  tabs: [{ id: newId(), title: t('app.untitled'), path: null, doc: null }],
-  activeTabId: 'tab-1',
+  tabs: [firstTab],
+  activeTabId: firstTab.id,
   modules: { position: 'right', modules: [] },
   toast: null,
+  exportOpen: false,
 
   async init() {
     const args = await backend.launchArgs().catch((): LaunchArgs => ({}));
@@ -101,8 +122,14 @@ export const useApp = create<AppState>((set, get) => ({
     await backend.onSecondInstance((a) => {
       if (a.file) void get().openFile(a.file);
     });
+    await backend.onCloseRequested(
+      () => get().tabs.some((tab) => tab.store.isDirty() && !isPristine(tab)),
+      () => backend.ask(t('file.unsavedApp'), t('file.unsavedTitle')),
+    );
 
+    // TextLayout must measure with the real fonts (SPEC 6.2).
     await ensureFontsReady();
+    setMeasurer(createCanvasMeasurer());
     set({ ready: true });
     if (args.file) await get().openFile(args.file);
   },
@@ -122,8 +149,13 @@ export const useApp = create<AppState>((set, get) => ({
     set({ mode });
   },
 
+  activeTab() {
+    const s = get();
+    return s.tabs.find((tab) => tab.id === s.activeTabId) ?? s.tabs[0]!;
+  },
+
   newTab() {
-    const tab: Tab = { id: newId(), title: t('app.untitled'), path: null, doc: null };
+    const tab = makeTab();
     set((s) => ({ tabs: [...s.tabs, tab], activeTabId: tab.id }));
   },
 
@@ -131,24 +163,60 @@ export const useApp = create<AppState>((set, get) => ({
     const existing = get().tabs.find((tab) => tab.path === path);
     if (existing) return set({ activeTabId: existing.id });
     try {
-      const doc = JSON.parse(await backend.readTextFile(path));
-      if (!doc || typeof doc !== 'object') throw new Error(t('file.invalid', { name: fileTitle(path) }));
-      const tab: Tab = { id: newId(), title: fileTitle(path), path, doc };
+      const doc = deserialize(await backend.readTextFile(path));
+      const tab = makeTab(path, fileTitle(path), createDocStore(doc));
       set((s) => {
         // Replace a pristine untitled tab instead of stacking an empty one.
-        const only = s.tabs.length === 1 && !s.tabs[0]!.path && !s.tabs[0]!.doc;
+        const only = s.tabs.length === 1 && isPristine(s.tabs[0]!);
         return { tabs: only ? [tab] : [...s.tabs, tab], activeTabId: tab.id };
       });
     } catch (e) {
-      get().showToast(t('file.openFailed', { error: e instanceof Error ? e.message : String(e) }), 'error');
+      get().showToast(t('file.openFailed', { error: errorText(e) }), 'error');
     }
   },
 
-  closeTab(id) {
+  async openWithDialog() {
+    const path = await backend.openDialog(t('file.filterName'), [FILE_EXTENSION]);
+    if (path) await get().openFile(path);
+  },
+
+  async save(saveAs = false) {
+    const tab = get().activeTab();
+    let path = tab.path;
+    if (!path || saveAs || path.startsWith('browser:')) {
+      path = await backend.saveDialog(`${tab.title}.${FILE_EXTENSION}`, t('file.filterName'), [FILE_EXTENSION]);
+      if (!path) return false;
+      if (!path.toLowerCase().endsWith(`.${FILE_EXTENSION}`) && !path.startsWith('download:')) path += `.${FILE_EXTENSION}`;
+    }
+    try {
+      tab.store.endGesture();
+      await backend.writeTextFile(path, serialize(tab.store.getState().doc));
+      tab.store.markSaved();
+      const realPath = path.startsWith('download:') ? null : path;
+      const title = realPath ? fileTitle(realPath) : tab.title;
+      set((s) => ({ tabs: s.tabs.map((x) => (x.id === tab.id ? { ...x, path: realPath, title } : x)) }));
+      get().showToast(t('file.saved', { name: title }));
+      return true;
+    } catch (e) {
+      get().showToast(t('file.saveFailed', { error: errorText(e) }), 'error');
+      return false;
+    }
+  },
+
+  async closeTab(id) {
+    const tab = get().tabs.find((x) => x.id === id);
+    if (!tab) return;
+    if (tab.store.isDirty() && !isPristine(tab)) {
+      const ok = await backend.ask(t('file.unsavedTab', { name: tab.title }), t('file.unsavedTitle'));
+      if (!ok) return;
+    }
     set((s) => {
-      if (s.tabs.length === 1) return { tabs: [{ id: newId(), title: t('app.untitled'), path: null, doc: null }], activeTabId: `tab-${tabSeq}` };
-      const idx = s.tabs.findIndex((tab) => tab.id === id);
-      const tabs = s.tabs.filter((tab) => tab.id !== id);
+      if (s.tabs.length === 1) {
+        const fresh = makeTab();
+        return { tabs: [fresh], activeTabId: fresh.id };
+      }
+      const idx = s.tabs.findIndex((x) => x.id === id);
+      const tabs = s.tabs.filter((x) => x.id !== id);
       const activeTabId = s.activeTabId === id ? tabs[Math.max(0, idx - 1)]!.id : s.activeTabId;
       return { tabs, activeTabId };
     });
@@ -158,19 +226,26 @@ export const useApp = create<AppState>((set, get) => ({
     set({ activeTabId: id });
   },
 
+  setExportOpen(open) {
+    set({ exportOpen: open });
+  },
+
   async launchModule(m) {
     try {
       await launcher.launch(m);
     } catch (e) {
-      get().showToast(t('modules.launchFailed', { name: m.name, error: e instanceof Error ? e.message : String(e) }), 'error');
+      get().showToast(t('modules.launchFailed', { name: m.name, error: errorText(e) }), 'error');
     }
   },
 
   showToast(message, kind = 'info') {
     clearTimeout(toastTimer);
     set({ toast: { id: Date.now(), message, kind } });
-    toastTimer = setTimeout(() => set({ toast: null }), 5000);
+    toastTimer = setTimeout(() => set({ toast: null }), 4000);
   },
 }));
 
-export { getLanguage };
+/** An untitled tab with nothing in it — never worth a "save changes?" question. */
+function isPristine(tab: Tab): boolean {
+  return !tab.path && Object.keys(tab.store.getState().doc.elements).length === 0;
+}

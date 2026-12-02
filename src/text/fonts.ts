@@ -53,3 +53,17 @@ export function ensureFontsReady(): Promise<void> {
   })();
   return ready;
 }
+
+/** Vertical metrics (hhea ascent/descent divided by unitsPerEm), measured from the bundled TTFs. */
+export const FONT_METRICS: Record<FontKey, { ascent: number; descent: number }> = {
+  inter: { ascent: 1984 / 2048, descent: 494 / 2048 },
+  serif: { ascent: 1.036, descent: 0.335 },
+  mono: { ascent: 1.02, descent: 0.3 },
+  hand: { ascent: 0.96, descent: 0.3 },
+};
+
+/** Maps a requested weight to one that is actually bundled (only Inter ships 500). */
+export function effectiveWeight(font: FontKey, weight: FontWeight): FontWeight {
+  if (FONT_FAMILIES[font].ttf[weight]) return weight;
+  return weight >= 600 ? 700 : 400;
+}

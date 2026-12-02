@@ -1,0 +1,87 @@
+import { useLayoutEffect, useRef } from 'react';
+import type { Element } from '../model/types';
+import { fontSpecOf } from '../shapes/ElementSvg';
+import { textBox } from '../shapes/outline';
+import { deleteElements, setText } from '../store/commands';
+import { FONT_FAMILIES } from '../text/fonts';
+import { layoutText, LINE_HEIGHT } from '../text/layout';
+import { useDocStore } from './docContext';
+import { takeEditIntent } from './tools';
+
+/**
+ * Inline plain-text editor placed exactly over the element's text box (inside the rotated node, so it follows
+ * zoom and rotation). The whole editing session is one undo step.
+ */
+export function TextEditor({ el, color }: { el: Element; color: string }) {
+  const store = useDocStore();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const started = useRef(false);
+  const done = useRef(false);
+
+  useLayoutEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    if (!store.inGesture()) store.beginGesture('Metin');
+    const intent = takeEditIntent();
+    const ta = ref.current!;
+    if (intent.type === 'replace') {
+      setText(store, el.id, intent.text);
+      ta.value = intent.text;
+    }
+    ta.focus({ preventScroll: true });
+    if (intent.type === 'selectAll') ta.select();
+    else ta.setSelectionRange(ta.value.length, ta.value.length);
+  }, [store, el.id]);
+
+  const finish = () => {
+    if (done.current) return;
+    done.current = true;
+    const cur = store.getState().doc.elements[el.id];
+    if (cur?.type === 'text' && cur.text.trim() === '') {
+      // An empty text element is not kept. If it was created in this gesture it vanishes without any history.
+      store.cancelGesture();
+      if (store.getState().doc.elements[el.id]) deleteElements(store, [el.id]);
+    } else store.endGesture();
+    store.setEditing(null);
+  };
+
+  const kind = el.type === 'shape' ? el.shape : 'text';
+  const spec = fontSpecOf(el);
+  const box = textBox(kind, el.w, el.h);
+  const lh = spec.size * LINE_HEIGHT;
+  const height = Math.max(lh, layoutText(el.text, spec, box.w).height);
+  const { valign, align } = el.style;
+  const top = valign === 'top' ? box.y : valign === 'bottom' ? box.y + box.h - height : box.y + (box.h - height) / 2;
+
+  return (
+    <textarea
+      ref={ref}
+      className="text-editor nodrag nopan nowheel"
+      defaultValue={el.text}
+      spellCheck={false}
+      style={{
+        left: box.x,
+        top,
+        width: box.w,
+        height,
+        fontFamily: `"${FONT_FAMILIES[spec.font].css}"`,
+        fontSize: spec.size,
+        fontWeight: spec.weight,
+        lineHeight: LINE_HEIGHT,
+        textAlign: align,
+        color,
+      }}
+      onChange={(e) => setText(store, el.id, e.target.value)}
+      onBlur={finish}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+          e.preventDefault();
+          finish();
+        }
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    />
+  );
+}

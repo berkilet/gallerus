@@ -12,3 +12,12 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Dev-only hook used by the Playwright smoke tests (stripped from production builds).
+if (import.meta.env.DEV) {
+  void Promise.all([import('./store/appStore'), import('./export/sample'), import('./export/svg'), import('./export/raster'), import('./export/pdf')]).then(
+    ([app, sample, svg, raster, pdf]) => {
+      (window as unknown as Record<string, unknown>).__taslak = { useApp: app.useApp, sample, svg, raster, pdf };
+    },
+  );
+}
