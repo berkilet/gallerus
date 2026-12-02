@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import {
-  Circle, Cloud, Diamond, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
+  Circle, Cloud, Diamond, MoveUpRight, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
   StickyNote, Triangle, Type, type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -21,6 +21,7 @@ const MAIN: ToolDef[] = [
   { tool: 'ellipse', icon: Circle, label: 'shape.ellipse', key: 'O' },
   { tool: 'diamond', icon: Diamond, label: 'shape.diamond', key: 'D' },
   { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
   { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
 ];
 

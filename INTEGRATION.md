@@ -1,7 +1,7 @@
 # Integration handbook (host launcher → Taslak)
 
 For whoever adds Taslak to a launcher as a module. Everything below works **without changing Taslak's code**: only
-configuration files and the command line. Updated at the end of every phase (current: **Phase 1**).
+configuration files and the command line. Updated at the end of every phase (current: **Phase 2**).
 
 ## 1. Building and what you get
 ```bash
@@ -109,6 +109,7 @@ To match a launcher's look, edit only the values in `tokens.ts` (the `light` / `
 | `canvasBg`, `canvasDot` | infinite canvas and its dot grid |
 | `barBg`, `barText`, `barBorder` | ModuleBar band |
 | `shadow` | very light shadows |
+| `guide` | smart alignment guides / equal-gap markers while dragging |
 | `font.ui` etc. | Inter by default (matches the launcher) |
 
 The diagram palette (`src/style/palette.ts`, 10 hues × `bg/fill/stroke/text`) is **independent** of these tokens by design.
@@ -139,5 +140,6 @@ Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (u
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Phase 2:** connectors (new element type in `.taslak`, schema version unchanged — older files simply have none), new chrome token `guide`.
 - **Phase 1:** document model + `.taslak` format, editor, save/open dialogs (`tauri-plugin-dialog`), PNG/JPG/PDF export, unsaved-changes prompt. New capabilities: `dialog:allow-open/save/ask`, `core:window:allow-destroy`.
 - **Phase 0:** CLI, tokens, `HostSettingsProvider`, `ModuleBar`/`modules.json`, `ModuleLauncher`, single instance, portable paths, WebView2 check.

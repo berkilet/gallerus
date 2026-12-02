@@ -8,6 +8,7 @@ import { setFontLoader } from './fontData';
 import { pdfLayout, renderPdf } from './pdf';
 import { acceptanceDocument } from './sample';
 import { buildSvg } from './svg';
+import { boundEnd, createConnector } from '../model/defaults';
 
 const FAMILY: Record<string, FontKey> = { Inter: 'inter', 'Source Serif 4': 'serif', 'JetBrains Mono': 'mono', Caveat: 'hand' };
 
@@ -109,4 +110,37 @@ describe('PDF export', () => {
     const fit = pdfLayout(800, 600, 'fit', 'portrait');
     expect(fit).toEqual({ pageW: 600, pageH: 450, x: 0, y: 0, w: 600, h: 450 });
   });
+});
+
+describe('connectors in export', () => {
+  function withConnectors() {
+    const doc = acceptanceDocument();
+    const c1 = createConnector(boundEnd('s2'), boundEnd('s3'), { text: 'Gönderilir' });
+    c1.id = 'c1';
+    const c2 = createConnector(boundEnd('s4', 'bottom'), boundEnd('s8'), { text: 'Hayır → İade', routing: 'curve', endCap: 'triangle', startCap: 'diamondOpen' });
+    c2.id = 'c2';
+    c1.z = 20;
+    c2.z = 21;
+    doc.elements.c1 = c1;
+    doc.elements.c2 = c2;
+    return doc;
+  }
+
+  it('renders connector paths, caps and labels without foreignObject', () => {
+    const out = buildSvg(withConnectors(), opts)!;
+    expect(out.svg).not.toMatch(/foreignObject/i);
+    expect(out.svg).toContain('Gönderilir');
+    expect(out.svg).toContain('Hayır → İade');
+    expect(out.svg).toMatch(/ C[\d.-]+ [\d.-]+ [\d.-]+/); // bezier curve
+    expect(out.svg).toMatchSnapshot();
+  });
+
+  it('exports connector labels as selectable PDF text', async () => {
+    const bytes = (await renderPdf(withConnectors(), { ...opts, page: 'fit', orientation: 'landscape' }))!;
+    const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    const pdf = await pdfjs.getDocument({ data: bytes, useSystemFonts: false, disableFontFace: true }).promise;
+    const text = (await (await pdf.getPage(1)).getTextContent()).items.map((i) => ('str' in i ? i.str : '')).join(' ');
+    expect(text).toContain('Gönderilir');
+    expect(text).toContain('İade');
+  }, 30000);
 });

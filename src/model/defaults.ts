@@ -1,5 +1,5 @@
 import { uid } from './ids';
-import type { Element, ElementStyle, ShapeElement, ShapeKind, TextElement } from './types';
+import type { ConnectorElement, Element, ElementStyle, Endpoint, ShapeElement, ShapeKind, TextElement } from './types';
 
 export const GRID = 8;
 export const DEFAULT_FONT_SIZE = 14;
@@ -84,10 +84,51 @@ export function createText(cx: number, cy: number, patch: Partial<TextElement> =
   };
 }
 
+/** Stroke widths for S / M / L. */
+export const STROKE_WIDTHS = { S: 1, M: 1.5, L: 2.5 } as const;
+
+export function freeEnd(x: number, y: number): Endpoint {
+  return { elementId: null, side: null, t: 0.5, x, y };
+}
+
+export function boundEnd(elementId: string, side: Endpoint['side'] = null, t = 0.5): Endpoint {
+  return { elementId, side, t, x: 0, y: 0 };
+}
+
+export function createConnector(start: Endpoint, end: Endpoint, patch: Partial<ConnectorElement> = {}): ConnectorElement {
+  return {
+    id: uid(),
+    type: 'connector',
+    x: 0,
+    y: 0,
+    w: 0,
+    h: 0,
+    rotation: 0,
+    z: 0,
+    parentId: null,
+    groupId: null,
+    locked: false,
+    routing: 'orthogonal',
+    start,
+    end,
+    startCap: 'none',
+    endCap: 'arrow',
+    text: '',
+    labelT: 0.5,
+    waypoints: null,
+    ...patch,
+    style: defaultStyle({ color: 'gray', fill: 'transparent', fontSize: 12, ...patch.style }),
+  };
+}
+
 export function snap(v: number, grid = GRID): number {
   return Math.round(v / grid) * grid;
 }
 
 export function isTextual(el: Element): el is Element & { text: string } {
-  return el.type === 'shape' || el.type === 'text';
+  return el.type === 'shape' || el.type === 'text' || el.type === 'connector';
+}
+
+export function isBox(el: Element | undefined): el is ShapeElement | TextElement {
+  return !!el && (el.type === 'shape' || el.type === 'text');
 }

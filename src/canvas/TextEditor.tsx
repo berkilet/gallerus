@@ -7,6 +7,11 @@ import { FONT_FAMILIES } from '../text/fonts';
 import { layoutText, LINE_HEIGHT } from '../text/layout';
 import { useDocStore } from './docContext';
 import { takeEditIntent } from './tools';
+import { quickAdd } from '../store/quickAdd';
+import { useInteraction } from './interaction';
+import type { Side } from '../model/types';
+
+export const ARROW_SIDE: Record<string, Side> = { ArrowUp: 'top', ArrowDown: 'bottom', ArrowLeft: 'left', ArrowRight: 'right' };
 
 /**
  * Inline plain-text editor placed exactly over the element's text box (inside the rotated node, so it follows
@@ -24,7 +29,11 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
     if (!store.inGesture()) store.beginGesture('Metin');
     const intent = takeEditIntent();
     const ta = ref.current!;
-    if (intent.type === 'replace') {
+    if (intent.type === 'append') {
+      const text = (store.getState().doc.elements[el.id]?.text ?? '') + intent.text;
+      setText(store, el.id, text);
+      ta.value = text;
+    } else if (intent.type === 'replace') {
       setText(store, el.id, intent.text);
       ta.value = intent.text;
     }
@@ -78,6 +87,14 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
           e.preventDefault();
           finish();
+        }
+        // Ctrl+Arrow: finish and quick-add a connected shape in that direction (keyboard-only flowcharts).
+        const side = (e.ctrlKey || e.metaKey) && ARROW_SIDE[e.key];
+        if (side) {
+          e.preventDefault();
+          finish();
+          const id = quickAdd(store, el.id, side);
+          if (id) useInteraction.getState().markFresh([id]);
         }
       }}
       onPointerDown={(e) => e.stopPropagation()}

@@ -71,7 +71,46 @@ export interface TextElement extends BaseElement {
   autoGrow: boolean;
 }
 
-export type Element = ShapeElement | TextElement;
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
+/** One end of a connector: bound to an element (side + position along it) or free in world space. */
+export interface Endpoint {
+  /** Bound element, or null for a free end. */
+  elementId: string | null;
+  /** Side of the bound element; null = automatic (best facing side). */
+  side: Side | null;
+  /** Position along the side, 0..1 (0.5 = middle). */
+  t: number;
+  /** World position for free ends (also the last known position of bound ends). */
+  x: number;
+  y: number;
+}
+
+export type Routing = 'straight' | 'orthogonal' | 'curve';
+export type Cap = 'none' | 'arrow' | 'triangle' | 'triangleOpen' | 'diamond' | 'diamondOpen' | 'circle';
+
+export interface Point2 {
+  x: number;
+  y: number;
+}
+
+export interface ConnectorElement extends BaseElement {
+  type: 'connector';
+  routing: Routing;
+  start: Endpoint;
+  end: Endpoint;
+  startCap: Cap;
+  endCap: Cap;
+  /** Label text (shown on the line). */
+  text: string;
+  /** Label position along the path, 0..1. */
+  labelT: number;
+  /** Manually adjusted inner points of an orthogonal route (null = automatic routing). */
+  waypoints: Point2[] | null;
+}
+
+export type Element = ShapeElement | TextElement | ConnectorElement;
+export type BoxElement = ShapeElement | TextElement;
 export type ElementType = Element['type'];
 
 export interface TaslakDocument {

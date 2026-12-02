@@ -65,6 +65,45 @@ export function createCanvasMeasurer(): Measurer {
   };
 }
 
+/** DOM measurer: a hidden span rendered with the real web font (slower, used when canvas ignores web fonts). */
+export function createDomMeasurer(): Measurer {
+  const span = document.createElement('span');
+  span.style.cssText = 'position:absolute;left:-10000px;top:0;white-space:pre;visibility:hidden;font-kerning:normal;';
+  document.body.appendChild(span);
+  const widths = new Map<string, number>();
+  return (text, spec) => {
+    const font = cssFont(spec);
+    const key = font + '\u0000' + text;
+    let w = widths.get(key);
+    if (w === undefined) {
+      span.style.font = font;
+      span.textContent = text;
+      w = span.getBoundingClientRect().width;
+      if (widths.size > 20000) widths.clear();
+      widths.set(key, w);
+    }
+    return w;
+  };
+}
+
+/**
+ * Picks the canvas measurer when the canvas really uses the bundled web fonts (Chromium / WebView2), otherwise the
+ * DOM measurer (some WebKit builds measure canvas text with a fallback font).
+ */
+export function createBestMeasurer(): { measurer: Measurer; kind: 'canvas' | 'dom' } {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const sample = 'Şirket İşleyişi – Onay Süreci 0123';
+  if (ctx) {
+    ctx.font = '400 20px "Inter"';
+    const inter = ctx.measureText(sample).width;
+    ctx.font = '400 20px "Taslak-No-Such-Font", monospace';
+    const fallback = ctx.measureText(sample).width;
+    const dom = createDomMeasurer()(sample, { font: 'inter', size: 20, weight: 400 });
+    if (Math.abs(inter - fallback) > 0.5 && Math.abs(inter - dom) < Math.max(1, dom * 0.01)) return { measurer: createCanvasMeasurer(), kind: 'canvas' };
+  }
+  return { measurer: createDomMeasurer(), kind: 'dom' };
+}
+
 function breakWord(word: string, spec: FontSpec, maxWidth: number): string[] {
   const parts: string[] = [];
   let cur = '';

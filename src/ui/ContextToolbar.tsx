@@ -13,6 +13,8 @@ import { selectionBounds, updateStyle } from '../store/commands';
 import { useApp } from '../store/appStore';
 import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
 import { ColorPicker } from './ColorPicker';
+import { ConnectorToolbar } from './ConnectorToolbar';
+import type { ConnectorElement } from '../model/types';
 
 const FONTS: { key: FontKey; label: MessageKey }[] = [
   { key: 'inter', label: 'font.inter' },
@@ -76,14 +78,19 @@ export function ContextToolbar() {
   const showFill = els.some((e) => e.type === 'shape');
   const colors = resolveColors(first, theme);
 
+  const conns = els.filter((e): e is ConnectorElement => e.type === 'connector');
   const left = (b.x + b.w / 2) * zoom + vx;
   // Leave room for the rotation handle of a single selection.
-  const gap = els.length === 1 ? 82 : 52;
+  const gap = els.length === 1 && first.type !== 'connector' ? 82 : 52;
   let top = b.y * zoom + vy - gap;
   if (top < 8) top = (b.y + b.h) * zoom + vy + 20;
 
   return (
     <div className="ctx-toolbar" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+      {conns.length === els.length ? (
+        <ConnectorToolbar conns={conns} />
+      ) : (
+      <>
       <Pop
         label={t('toolbar.color')}
         trigger={
@@ -158,6 +165,8 @@ export function ContextToolbar() {
           ))}
         </div>
       </Pop>
+      </>
+      )}
     </div>
   );
 }

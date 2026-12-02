@@ -4,7 +4,9 @@
  */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sortedElements } from '../model/document';
-import { elementBounds, unionRects } from '../model/geometry';
+import { unionRects } from '../model/geometry';
+import { boundsOf, computeRoute } from '../connectors/route';
+import { ConnectorSvg } from '../connectors/ConnectorSvg';
 import type { Element, Rect, TaslakDocument } from '../model/types';
 import { ElementSvg } from '../shapes/ElementSvg';
 import type { ThemeName } from '../style/palette';
@@ -42,8 +44,16 @@ export function exportElements(doc: TaslakDocument, ids?: string[]): Element[] {
   return all.filter((e) => set.has(e.id));
 }
 
-export function contentBounds(els: Element[]): Rect | null {
-  return unionRects(els.map(elementBounds));
+/** Caps and labels extend a little beyond a connector's route. */
+const CONNECTOR_BLEED = 12;
+
+export function contentBounds(els: Element[], doc: TaslakDocument): Rect | null {
+  return unionRects(
+    els.map((e) => {
+      const b = boundsOf(e, doc);
+      return e.type === 'connector' ? { x: b.x - CONNECTOR_BLEED, y: b.y - CONNECTOR_BLEED, w: b.w + 2 * CONNECTOR_BLEED, h: b.h + 2 * CONNECTOR_BLEED } : b;
+    }),
+  );
 }
 
 export function backgroundColor(bg: ExportBackground, theme: ThemeName): string | null {
@@ -77,7 +87,7 @@ function GridDots({ box, color }: { box: Rect; color: string }) {
 /** Builds the SVG. `fontCss` (optional) is injected as a <style> block — used by the raster path. */
 export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = ''): SvgExport | null {
   const els = exportElements(doc, opts.ids);
-  const b = contentBounds(els);
+  const b = contentBounds(els, doc);
   if (!b) return null;
   const m = opts.margin + BLEED;
   const box: Rect = { x: Math.floor(b.x - m), y: Math.floor(b.y - m), w: Math.ceil(b.w + 2 * m), h: Math.ceil(b.h + 2 * m) };
@@ -86,14 +96,18 @@ export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = 
     <>
       {bg && <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={bg} />}
       {opts.grid && <GridDots box={box} color={tokens[opts.theme].canvasDot} />}
-      {els.map((el) => (
+      {els.map((el) =>
+        el.type === 'connector' ? (
+          <ConnectorSvg key={el.id} conn={el} route={computeRoute(el, doc)} theme={opts.theme} />
+        ) : (
         <g
           key={el.id}
           transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}
         >
           <ElementSvg el={el} theme={opts.theme} />
         </g>
-      ))}
+        ),
+      )}
     </>,
   );
   const style = fontCss ? `<defs><style>${fontCss}</style></defs>` : '';

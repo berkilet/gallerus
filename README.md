@@ -3,7 +3,7 @@
 Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
 The project brief is in [SPEC.md](SPEC.md); design decisions in [DECISIONS.md](DECISIONS.md); host-launcher integration in [INTEGRATION.md](INTEGRATION.md).
 
-**Status:** Phase 1 (core editor and export) complete.
+**Status:** Phase 2 (connectors and flow) complete.
 
 ## Requirements
 - Node.js LTS (22+), npm
@@ -36,6 +36,13 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 |---|---|
 | V / H | Select / hand tool |
 | R / O / D / T / N | Box / ellipse / diamond / text / sticky note (then click on the canvas) |
+| A | Arrow tool: drag from a shape (or anywhere) to another shape |
+| Ctrl + Arrow keys | Add a connected copy of the selected shape in that direction (also while typing) |
+| "+" around a selected shape | Click: connected copy · drag: place it yourself |
+| Drag a hover dot on a shape edge | Draw an arrow; drop on empty canvas → quick shape picker (1–9) |
+| Double-click / type on a selected arrow | Edit its label; drag the label to slide it along the line |
+| Drag an arrow's middle segment | Manual route (toolbar → "Otomatik yönlendir" resets) |
+| Alt while dragging an arrow end | Do not snap to shapes |
 | Double-click empty canvas | New rounded box, typing immediately |
 | Double-click shape, Enter, or just start typing | Edit text (Esc or click elsewhere to finish) |
 | Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo / redo |
@@ -61,7 +68,8 @@ src/model     document types, defaults, geometry, .taslak (de)serialization + mi
 src/style     tokens.ts (single source), palette, color resolution, themes, global CSS
 src/text      FontRegistry, TextLayout (the only text measuring / line breaking)
 src/shapes    pure SVG element component + shape outlines (screen AND export)
-src/canvas    React Flow integration: nodes, handles, inline text editor, tools, clipboard, shortcuts
+src/canvas    React Flow integration: nodes, handles, inline editors, tools, clipboard, smart guides, shortcuts
+src/connectors anchors, orthogonal A* router, route geometry, connector SVG (screen + export)
 src/store     app store (tabs) + per-document store with Immer-patch undo/redo, commands
 src/export    model → SVG → PNG/JPG (canvas) / PDF (jsPDF + svg2pdf, embedded TTFs)
 src/ui        contextual toolbar, color picker, tool rail, export dialog

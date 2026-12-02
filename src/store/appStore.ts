@@ -6,7 +6,7 @@ import { ExternalFileSettingsProvider, OwnSettingsProvider } from '../host/setti
 import type { HostSettings, LaunchArgs, ModuleEntry, ModuleLauncher, ModulesConfig } from '../host/types';
 import { createDocument, deserialize, FILE_EXTENSION, serialize } from '../model/document';
 import { ensureFontsReady } from '../text/fonts';
-import { createCanvasMeasurer, setMeasurer } from '../text/layout';
+import { createBestMeasurer, setMeasurer } from '../text/layout';
 import { applyTheme, isThemePref, resolveTheme, type ThemePref } from '../style/theme';
 import type { ChromeTheme } from '../style/tokens';
 import { createDocStore, type DocStore } from './docStore';
@@ -129,7 +129,9 @@ export const useApp = create<AppState>((set, get) => ({
 
     // TextLayout must measure with the real fonts (SPEC 6.2).
     await ensureFontsReady();
-    setMeasurer(createCanvasMeasurer());
+    const best = createBestMeasurer();
+    setMeasurer(best.measurer);
+    document.documentElement.dataset.measurer = best.kind;
     set({ ready: true });
     if (args.file) await get().openFile(args.file);
   },

@@ -37,6 +37,8 @@ export interface ChromeColors {
   barBorder: string;
   /** Very light shadow color. */
   shadow: string;
+  /** Smart alignment guides and equal-gap markers. */
+  guide: string;
 }
 
 export const tokens = {
@@ -60,6 +62,7 @@ export const tokens = {
     barText: '#1F2430',
     barBorder: '#E4E2DC',
     shadow: 'rgba(16, 24, 40, 0.10)',
+    guide: '#D6457E',
   } satisfies ChromeColors,
   dark: {
     appBg: '#171B24',
@@ -81,6 +84,7 @@ export const tokens = {
     barText: '#E8EBF2',
     barBorder: '#2E3646',
     shadow: 'rgba(0, 0, 0, 0.40)',
+    guide: '#EE8DB8',
   } satisfies ChromeColors,
   font: {
     ui: "'Inter', system-ui, 'Segoe UI', sans-serif",

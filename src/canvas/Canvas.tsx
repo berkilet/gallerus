@@ -5,6 +5,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   useViewport,
+  ViewportPortal,
   type Node,
   type NodeChangeset,
   type NodeTypes,
@@ -12,14 +13,26 @@ import {
 import '@xyflow/react/dist/style.css';
 import { Maximize, Minus, Plus, Redo2, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useStore } from 'zustand';
 import { t } from '../i18n';
-import { createShape, createText, GRID } from '../model/defaults';
-import type { Element } from '../model/types';
+import { createShape, createText, GRID, isBox } from '../model/defaults';
+import { elementBounds, unionRects } from '../model/geometry';
+import type { Element, Rect } from '../model/types';
+import { computeRoute } from '../connectors/route';
+import { quickAdd } from '../store/quickAdd';
+import { QuickShapePicker } from '../ui/QuickShapePicker';
+import { ConnectorNode } from './ConnectorNode';
+import { computeSnap } from './guides';
+import { useInteraction } from './interaction';
+import { ARROW_SIDE } from './TextEditor';
+import { useConnectorDrag } from './useConnectorDrag';
+import { findConnectTarget, endpointFor } from './connect';
 import {
   addElements,
   bringToFront,
   cloneElements,
+  connectorOrigin,
   deleteElements,
   duplicate,
   moveElements,
@@ -34,11 +47,12 @@ import { ToolRail } from '../ui/ToolRail';
 import * as clipboard from './clipboard';
 import { DocStoreContext } from './docContext';
 import { ElementNode } from './ElementNode';
-import { setEditIntent, TOOL_KEYS, useTool, type Tool } from './tools';
+import { bufferTyped, setEditIntent, TOOL_KEYS, useTool, type Tool } from './tools';
 
 /** Dot spacing: 3 × the 8px grid unit. */
 const DOT_GAP = 24;
-const nodeTypes: NodeTypes = { el: ElementNode };
+const nodeTypes: NodeTypes = { el: ElementNode, conn: ConnectorNode };
+const GUIDE_PX = 6;
 
 function ZoomControls({ store }: { store: DocStore }) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
@@ -78,13 +92,51 @@ function ZoomVar({ target }: { target: React.RefObject<HTMLDivElement | null> })
   return null;
 }
 
+/** Alignment guides, equal-gap markers and the quick-add ghost, drawn in world coordinates. */
+function Overlay() {
+  const guides = useStore(useInteraction, (s) => s.guides);
+  const gaps = useStore(useInteraction, (s) => s.gaps);
+  const ghost = useStore(useInteraction, (s) => s.ghost);
+  const { zoom } = useViewport();
+  if (!guides.length && !gaps.length && !ghost) return null;
+  const sw = 1 / zoom;
+  return (
+    <svg className="guides-layer" style={{ position: 'absolute', left: 0, top: 0, overflow: 'visible', pointerEvents: 'none' }} width={1} height={1}>
+      {guides.map((g, i) =>
+        g.axis === 'x' ? (
+          <line key={i} x1={g.pos} x2={g.pos} y1={g.from - 8} y2={g.to + 8} className="guide" strokeWidth={sw} />
+        ) : (
+          <line key={i} y1={g.pos} y2={g.pos} x1={g.from - 8} x2={g.to + 8} className="guide" strokeWidth={sw} />
+        ),
+      )}
+      {gaps.map((g, i) =>
+        g.axis === 'x' ? (
+          <g key={`g${i}`} className="gap" strokeWidth={sw}>
+            <line x1={g.a} x2={g.b} y1={g.at} y2={g.at} />
+            <line x1={g.a} x2={g.a} y1={g.at - 4 / zoom} y2={g.at + 4 / zoom} />
+            <line x1={g.b} x2={g.b} y1={g.at - 4 / zoom} y2={g.at + 4 / zoom} />
+          </g>
+        ) : (
+          <g key={`g${i}`} className="gap" strokeWidth={sw}>
+            <line y1={g.a} y2={g.b} x1={g.at} x2={g.at} />
+            <line y1={g.a} y2={g.a} x1={g.at - 4 / zoom} x2={g.at + 4 / zoom} />
+            <line y1={g.b} y2={g.b} x1={g.at - 4 / zoom} x2={g.at + 4 / zoom} />
+          </g>
+        ),
+      )}
+      {ghost && <rect x={ghost.x} y={ghost.y} width={ghost.w} height={ghost.h} rx={6} className="ghost" strokeWidth={1.5 / zoom} />}
+    </svg>
+  );
+}
+
 function isTypingTarget(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
+  if (el?.classList?.contains('type-sink')) return false;
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
 }
 
 function createForTool(tool: Tool, x: number, y: number): Element | null {
-  if (tool === 'select' || tool === 'hand') return null;
+  if (tool === 'select' || tool === 'hand' || tool === 'connector') return null;
   if (tool === 'text') return createText(x, y);
   return createShape(tool, x, y);
 }
@@ -98,19 +150,40 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   const { tool, setTool } = useTool();
   const [dragging, setDragging] = useState(false);
   const [altDown, setAltDown] = useState(false);
+  const altRef = useRef(false);
+  altRef.current = altDown;
+  const connectorDrag = useConnectorDrag(store);
+
+  const doc = useStore(store, (s) => s.doc);
 
   // Derive React Flow nodes; unchanged elements keep their node object (Immer structural sharing).
-  const cache = useRef(new Map<string, { el: Element; selected: boolean; node: Node }>());
+  // Connector nodes are keyed on their (cached) route as well, which changes when attached shapes move.
+  const cache = useRef(new Map<string, { el: Element; selected: boolean; dep: unknown; node: Node }>());
   const nodes = useMemo(() => {
     const sel = new Set(selection);
-    const next = new Map<string, { el: Element; selected: boolean; node: Node }>();
+    const next = new Map<string, { el: Element; selected: boolean; dep: unknown; node: Node }>();
     const list: Node[] = [];
     for (const el of Object.values(elements)) {
       const selected = sel.has(el.id);
+      const dep = el.type === 'connector' ? computeRoute(el, doc) : editingId === el.id;
       const hit = cache.current.get(el.id);
       let node: Node;
-      if (hit && hit.el === el && hit.selected === selected) node = hit.node;
-      else
+      if (hit && hit.el === el && hit.selected === selected && hit.dep === dep) node = hit.node;
+      else if (el.type === 'connector') {
+        const route = dep as ReturnType<typeof computeRoute>;
+        const o = connectorOrigin(el, doc);
+        node = {
+          id: el.id,
+          type: 'conn',
+          position: o,
+          width: route.bounds.w + 48,
+          height: route.bounds.h + 48,
+          zIndex: el.z,
+          selected,
+          draggable: !el.locked && !el.start.elementId && !el.end.elementId,
+          data: {},
+        };
+      } else
         node = {
           id: el.id,
           type: 'el',
@@ -122,12 +195,12 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
           draggable: !el.locked && editingId !== el.id,
           data: {},
         };
-      next.set(el.id, { el, selected, node });
+      next.set(el.id, { el, selected, dep, node });
       list.push(node);
     }
     cache.current = next;
     return list;
-  }, [elements, selection, editingId]);
+  }, [elements, selection, editingId, doc]);
 
   const onNodesChange = useCallback(
     (changes: NodeChangeset) => {
@@ -143,6 +216,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       }
       if (Object.keys(positions).length) {
         if (!store.inGesture()) store.beginGesture('Taşı');
+        applyGuides(positions);
         setPositions(store, positions);
       }
       if (sel) store.setSelection([...sel]);
@@ -150,15 +224,73 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     [store],
   );
 
+  // Smart alignment guides while dragging boxes (Alt disables them together with grid snapping).
+  const applyGuides = useCallback(
+    (positions: Record<string, { x: number; y: number }>) => {
+      if (altRef.current) return useInteraction.getState().set({ guides: [], gaps: [] });
+      const d = store.getState().doc;
+      const moving: Rect[] = [];
+      for (const [id, p] of Object.entries(positions)) {
+        const el = d.elements[id];
+        if (isBox(el)) moving.push(elementBounds({ ...el, x: p.x, y: p.y }));
+      }
+      const m = unionRects(moving);
+      if (!m) return;
+      const vp = rf.getViewport();
+      const flowEl = wrapper.current?.getBoundingClientRect();
+      const view = flowEl ? { x: -vp.x / vp.zoom, y: -vp.y / vp.zoom, w: flowEl.width / vp.zoom, h: flowEl.height / vp.zoom } : null;
+      const others = Object.values(d.elements)
+        .filter((e) => isBox(e) && !(e.id in positions) && !store.getState().selection.includes(e.id))
+        .map((e) => elementBounds(e as Parameters<typeof elementBounds>[0]))
+        .filter((r) => !view || (r.x < view.x + view.w + 400 && r.x + r.w > view.x - 400 && r.y < view.y + view.h + 400 && r.y + r.h > view.y - 400));
+      const snap = computeSnap(m, others, GUIDE_PX / vp.zoom);
+      for (const p of Object.values(positions)) {
+        p.x += snap.dx;
+        p.y += snap.dy;
+      }
+      useInteraction.getState().set({ guides: snap.guides, gaps: snap.gaps });
+    },
+    [store, rf],
+  );
+
   const endDrag = useCallback(() => {
     store.endGesture();
     setDragging(false);
+    useInteraction.getState().set({ guides: [], gaps: [] });
   }, [store]);
+
+  // Keep newly added / edited elements on screen (only visible nodes are rendered).
+  useEffect(() => {
+    useInteraction.getState().set({
+      reveal: (id: string) => {
+        const el = store.getState().doc.elements[id];
+        const box = wrapper.current?.getBoundingClientRect();
+        if (!isBox(el) || !box) return;
+        const vp = rf.getViewport();
+        const b = elementBounds(el);
+        const m = 80;
+        const sx = b.x * vp.zoom + vp.x;
+        const sy = b.y * vp.zoom + vp.y;
+        let dx = 0;
+        let dy = 0;
+        if (sx < m) dx = m - sx;
+        else if (sx + b.w * vp.zoom > box.width - m) dx = box.width - m - (sx + b.w * vp.zoom);
+        if (sy < m) dy = m - sy;
+        else if (sy + b.h * vp.zoom > box.height - m) dy = box.height - m - (sy + b.h * vp.zoom);
+        if (dx || dy) void rf.setViewport({ x: vp.x + dx, y: vp.y + dy, zoom: vp.zoom }, { duration: 160 });
+      },
+    });
+    return () => useInteraction.getState().set({ reveal: null });
+  }, [store, rf]);
 
   const startEditing = useCallback(
     (id: string) => {
-      store.setSelection([id]);
-      store.setEditing(id);
+      useInteraction.getState().reveal?.(id);
+      // Mount and focus the editor synchronously so following keystrokes land in it.
+      flushSync(() => {
+        store.setSelection([id]);
+        store.setEditing(id);
+      });
     },
     [store],
   );
@@ -209,6 +341,11 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const s = store.getState();
       const sel = s.selection;
       const mod = e.ctrlKey || e.metaKey;
+      // Editing has started but the editor has not taken focus yet: keep the keystrokes.
+      if (s.editingId && !mod && !e.altKey && e.key.length === 1) {
+        e.preventDefault();
+        return bufferTyped(e.key);
+      }
       const k = e.key.toLowerCase();
 
       if (mod && !e.altKey && k === 'z') {
@@ -247,9 +384,15 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         e.preventDefault();
         const { elements: els, offset } = await clipboard.readElements();
         if (!els.length) return;
-        const copies = cloneElements(els, offset, offset);
+        const copies = cloneElements(els, offset, offset, s.doc);
         addElements(store, copies, 'Yapıştır');
         store.setSelection(copies.map((c) => c.id));
+        return;
+      }
+      if (mod && ARROW_SIDE[e.key] && sel.length === 1) {
+        e.preventDefault();
+        const id = quickAdd(store, sel[0]!, ARROW_SIDE[e.key]!);
+        if (id) useInteraction.getState().markFresh([id]);
         return;
       }
       if (mod && k === 'd') {
@@ -268,6 +411,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         return deleteElements(store, sel);
       }
       if (e.key === 'Escape') {
+        if (useInteraction.getState().picker) return;
         setTool('select');
         return store.setSelection([]);
       }
@@ -305,11 +449,31 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     };
   }, [store, rf, setTool, startEditing]);
 
+  // Keyboard sink: an invisible textarea focused while one element is selected, so text that arrives without a
+  // usable keydown (IME, dead keys, Turkish keyboard layouts, pasted text) still starts editing.
+  const sink = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const a = document.activeElement;
+    if (selection.length === 1 && !editingId && (!a || a === document.body || a === sink.current)) sink.current?.focus({ preventScroll: true });
+  }, [selection, editingId]);
+  const onSinkInput = useCallback(() => {
+    const ta = sink.current;
+    if (!ta) return;
+    const text = ta.value;
+    ta.value = '';
+    const sel = store.getState().selection;
+    if (!text || sel.length !== 1) return;
+    if (store.getState().editingId) return bufferTyped(text);
+    setEditIntent({ type: 'replace', text });
+    startEditing(sel[0]!);
+  }, [store, startEditing]);
+
   const placing = tool !== 'select' && tool !== 'hand';
 
   return (
     <div ref={wrapper} className={`flow${placing ? ' is-placing' : ''}${tool === 'hand' ? ' is-hand' : ''}`} onDoubleClick={onDoubleClick}>
       <ZoomVar target={wrapper} />
+      <textarea ref={sink} className="type-sink" aria-hidden tabIndex={-1} onInput={onSinkInput} />
       <ReactFlow
         nodes={nodes}
         edges={[]}
@@ -350,9 +514,25 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       >
         <Background variant={BackgroundVariant.Dots} gap={DOT_GAP} size={1.6} color={tokens[theme].canvasDot} />
         <ZoomControls store={store} />
+        <ViewportPortal>
+          <Overlay />
+        </ViewportPortal>
       </ReactFlow>
+      {tool === 'connector' && (
+        <div
+          className="arrow-tool-layer"
+          onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: false });
+            const target = findConnectTarget(store.getState().doc, p, rf.getZoom());
+            const from = endpointFor(target, target ? target.point : { x: Math.round(p.x / GRID) * GRID, y: Math.round(p.y / GRID) * GRID });
+            connectorDrag(e, { mode: 'new', from, cancelIfShort: true, pickerOnEmpty: true });
+          }}
+        />
+      )}
       <ToolRail />
       {!dragging && <ContextToolbar />}
+      <QuickShapePicker />
     </div>
   );
 }
