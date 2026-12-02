@@ -98,6 +98,30 @@ export const backend = {
       if (isDirty() && !(await confirm())) event.preventDefault();
     });
   },
+  /** App-owned files in the data folder (`recent.json`, `templates/x.taslak`, `recovery/recovery.json`). */
+  async readDataFile(name: string): Promise<string | null> {
+    if (isTauri()) return invoke<string | null>('read_data_file', { name });
+    return safeLocal(() => localStorage.getItem(LOCAL_PREFIX + name));
+  },
+  async writeDataFile(name: string, content: string): Promise<void> {
+    if (isTauri()) return invoke<void>('write_data_file', { name, content });
+    safeLocal(() => localStorage.setItem(LOCAL_PREFIX + name, content));
+  },
+  async deleteDataFile(name: string): Promise<void> {
+    if (isTauri()) return invoke<void>('delete_data_file', { name });
+    safeLocal(() => localStorage.removeItem(LOCAL_PREFIX + name));
+  },
+  async listDataFiles(dir: 'templates' | 'recovery'): Promise<string[]> {
+    if (isTauri()) return invoke<string[]>('list_data_files', { dir });
+    return (
+      safeLocal(() =>
+        Object.keys(localStorage)
+          .filter((k) => k.startsWith(`${LOCAL_PREFIX}${dir}/`))
+          .map((k) => k.slice(LOCAL_PREFIX.length + dir.length + 1))
+          .sort(),
+      ) ?? []
+    );
+  },
   async onSecondInstance(cb: (args: LaunchArgs) => void): Promise<() => void> {
     if (!isTauri()) return () => {};
     const { listen } = await import('@tauri-apps/api/event');
@@ -112,6 +136,14 @@ function toBase64(bytes: Uint8Array): string {
 }
 
 // ---- Browser fallbacks (dev only) ----
+const LOCAL_PREFIX = 'taslak.data:';
+function safeLocal<T>(f: () => T): T | null {
+  try {
+    return f();
+  } catch {
+    return null;
+  }
+}
 const browserFiles = new Map<string, string>();
 
 function browserDownload(path: string, blob: Blob): void {

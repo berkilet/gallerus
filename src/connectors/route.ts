@@ -86,7 +86,6 @@ export function computeRouteUncached(conn: ConnectorElement, doc: TaslakDocument
     points = [s.p, e.p];
   } else if (conn.routing === 'curve') {
     const dist = Math.hypot(e.p.x - s.p.x, e.p.y - s.p.y);
-    const k = Math.max(30, Math.min(160, dist * 0.45));
     const dirOf = (r: ResolvedEnd, toward: Point) => {
       if (r.dir) return r.dir;
       const dx = toward.x - r.p.x;
@@ -95,6 +94,10 @@ export function computeRouteUncached(conn: ConnectorElement, doc: TaslakDocument
     };
     const ds = dirOf(s, e.p);
     const de = dirOf(e, s.p);
+    // Tangent length follows the distance along the leaving direction, so facing sides give a clean S-curve
+    // that never overshoots past the target (mind maps with a tall fan of children).
+    const along = (e.p.x - s.p.x) * ds.x + (e.p.y - s.p.y) * ds.y;
+    const k = along > 20 && (ds.x === -de.x && ds.y === -de.y) ? Math.min(160, along * 0.5) : Math.max(30, Math.min(160, dist * 0.45));
     bezier = [s.p, { x: s.p.x + ds.x * k, y: s.p.y + ds.y * k }, { x: e.p.x + de.x * k, y: e.p.y + de.y * k }, e.p];
     points = Array.from({ length: 33 }, (_, i) => bezierPoint(bezier!, i / 32));
   } else if (conn.waypoints && conn.waypoints.length) {

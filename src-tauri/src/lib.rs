@@ -2,6 +2,7 @@
 //! host-settings access and the WebView2 check. All app logic lives in the web frontend.
 
 mod cli;
+mod datafiles;
 mod modules;
 mod paths;
 mod webview2;
@@ -73,6 +74,31 @@ fn write_binary_file(path: String, base64: String) -> Result<(), String> {
     write_atomic(Path::new(&path), &bytes)
 }
 
+/// Reads an app-owned file in the data folder (recent list, user template, recovery); None if absent.
+#[tauri::command]
+fn read_data_file(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    read_optional(&datafiles::resolve(&paths::get(&app).data_dir, &name)?)
+}
+
+#[tauri::command]
+fn write_data_file(app: AppHandle, name: String, content: String) -> Result<(), String> {
+    write_atomic(&datafiles::resolve(&paths::get(&app).data_dir, &name)?, content.as_bytes())
+}
+
+#[tauri::command]
+fn delete_data_file(app: AppHandle, name: String) -> Result<(), String> {
+    match fs::remove_file(datafiles::resolve(&paths::get(&app).data_dir, &name)?) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+#[tauri::command]
+fn list_data_files(app: AppHandle, dir: String) -> Result<Vec<String>, String> {
+    datafiles::list(&paths::get(&app).data_dir, &dir)
+}
+
 #[tauri::command]
 fn load_modules(app: AppHandle) -> modules::ModulesConfig {
     modules::load(paths::get(&app).modules_file.as_deref())
@@ -141,6 +167,10 @@ pub fn run() {
             write_app_settings,
             write_text_file,
             write_binary_file,
+            read_data_file,
+            write_data_file,
+            delete_data_file,
+            list_data_files,
             load_modules,
             launch_module
         ])

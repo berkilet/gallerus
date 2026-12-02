@@ -1,3 +1,4 @@
+import { safeFileName } from '../model/fileName';
 import { create } from 'zustand';
 import { setLanguage, t, isLanguage, type Language } from '../i18n';
 import { createLauncher } from '../host/launcher';
@@ -11,6 +12,11 @@ import { applyTheme, isThemePref, resolveTheme, type ThemePref } from '../style/
 import type { ChromeTheme } from '../style/tokens';
 import { createDocStore, setDefaultNormalizer, type DocStore } from './docStore';
 import { normalizeColumns } from './columns';
+import { loadRecent, pushRecent, saveRecent, type RecentFile } from './recent';
+import { AUTOSAVE_MS, clearRecovery, readRecovery, writeRecovery, type RecoveredTab, type RecoveryData } from './recovery';
+import type { TemplateEntry } from '../templates/registry';
+import { createDocument as freshDocument } from '../model/document';
+import type { TaslakDocument } from '../model/types';
 
 setDefaultNormalizer(normalizeColumns);
 
@@ -22,6 +28,8 @@ export interface Tab {
   /** Absolute path of the .taslak file, null while unsaved. */
   path: string | null;
   store: DocStore;
+  /** False while the tab shows the start screen (new tab / app start without a file). */
+  started: boolean;
 }
 
 interface ToastState {
@@ -41,10 +49,26 @@ interface AppState {
   modules: ModulesConfig;
   toast: ToastState | null;
   exportOpen: boolean;
+  /** Format the export dialog opens with (command palette presets). */
+  exportFormat: 'png' | 'jpg' | 'pdf' | null;
   libraryOpen: boolean;
   inspectorOpen: boolean;
+  recent: RecentFile[];
+  /** Unsaved work found at start-up, offered on the start screen. */
+  recovery: RecoveryData | null;
+  templateDialogOpen: boolean;
+  paletteOpen: boolean;
 
   init(): Promise<void>;
+  startBlank(mode: Mode): void;
+  startFromTemplate(entry: TemplateEntry): void;
+  showStart(): void;
+  forgetRecent(path: string): void;
+  restoreRecovery(): void;
+  discardRecovery(): void;
+  autosave(): Promise<void>;
+  setTemplateDialogOpen(open: boolean): void;
+  setPaletteOpen(open: boolean): void;
   togglePanel(which: 'library' | 'inspector'): void;
   setThemePref(pref: ThemePref, persist?: boolean): void;
   toggleTheme(): void;
@@ -56,9 +80,10 @@ interface AppState {
   save(saveAs?: boolean): Promise<boolean>;
   closeTab(id: string): Promise<void>;
   activateTab(id: string): void;
-  setExportOpen(open: boolean): void;
+  setExportOpen(open: boolean, format?: 'png' | 'jpg' | 'pdf'): void;
   launchModule(m: ModuleEntry): Promise<void>;
   showToast(message: string, kind?: 'info' | 'error'): void;
+  rememberFile(path: string): void;
 }
 
 let tabSeq = 0;
@@ -72,8 +97,16 @@ function untitledTitle(): string {
   return untitledSeq === 1 ? t('app.untitled') : `${t('app.untitled')} ${untitledSeq}`;
 }
 
-function makeTab(path: string | null = null, title = untitledTitle(), store = createDocStore(createDocument())): Tab {
-  return { id: `tab-${++tabSeq}`, title, path, store };
+function makeTab(path: string | null = null, title = untitledTitle(), store = createDocStore(createDocument()), started = true): Tab {
+  return { id: `tab-${++tabSeq}`, title, path, store, started };
+}
+
+const MODES: Mode[] = ['diagram', 'wireframe', 'card'];
+const asMode = (m: unknown): Mode | null => (MODES.includes(m as Mode) ? (m as Mode) : null);
+
+/** Mode a document asks for: its own meta, else its template category. */
+export function docMode(doc: TaslakDocument): Mode | null {
+  return asMode(doc.meta?.mode) ?? asMode(doc.meta?.category);
 }
 
 export function fileTitle(path: string): string {
@@ -90,7 +123,7 @@ export function pickInitialSettings(args: LaunchArgs, own: HostSettings, externa
   return { theme, language };
 }
 
-const firstTab = makeTab();
+const firstTab = makeTab(null, untitledTitle(), undefined, false);
 
 export const useApp = create<AppState>((set, get) => ({
   ready: false,
@@ -103,9 +136,14 @@ export const useApp = create<AppState>((set, get) => ({
   modules: { position: 'right', modules: [] },
   toast: null,
   exportOpen: false,
+  exportFormat: null,
   libraryOpen: readFlag('taslak.libraryOpen', true),
   // The contextual toolbar is the main path; detailed settings open on demand.
   inspectorOpen: readFlag('taslak.inspectorOpen', false),
+  recent: [],
+  recovery: null,
+  templateDialogOpen: false,
+  paletteOpen: false,
 
   togglePanel(which) {
     const key = which === 'library' ? 'libraryOpen' : 'inspectorOpen';
@@ -143,7 +181,10 @@ export const useApp = create<AppState>((set, get) => ({
       if (a.file) void get().openFile(a.file);
     });
     await backend.onCloseRequested(
-      () => get().tabs.some((tab) => tab.store.isDirty() && !isPristine(tab)),
+      () => {
+        void get().autosave();
+        return get().tabs.some((tab) => tab.store.isDirty() && !isPristine(tab));
+      },
       () => backend.ask(t('file.unsavedApp'), t('file.unsavedTitle')),
     );
 
@@ -152,8 +193,81 @@ export const useApp = create<AppState>((set, get) => ({
     const best = createBestMeasurer();
     setMeasurer(best.measurer);
     document.documentElement.dataset.measurer = best.kind;
-    set({ ready: true });
+    const [recent, recovery] = await Promise.all([loadRecent(), readRecovery()]);
+    set({ ready: true, recent, recovery });
     if (args.file) await get().openFile(args.file);
+    setInterval(() => void get().autosave(), AUTOSAVE_MS);
+  },
+
+  startBlank(mode) {
+    const tab = get().activeTab();
+    set((s) => ({ mode, tabs: s.tabs.map((x) => (x.id === tab.id ? { ...x, started: true } : x)) }));
+  },
+
+  startFromTemplate(entry) {
+    const doc = entry.doc();
+    const mode = docMode(doc) ?? get().mode;
+    doc.id = freshDocument().id;
+    doc.meta = { mode };
+    const tab = makeTab(null, entry.meta.title, createDocStore(doc));
+    const current = get().activeTab();
+    set((s) => ({
+      mode,
+      tabs: !current.started && isPristine(current) ? s.tabs.map((x) => (x.id === current.id ? tab : x)) : [...s.tabs, tab],
+      activeTabId: tab.id,
+    }));
+  },
+
+  showStart() {
+    const current = get().activeTab();
+    if (!current.started) return;
+    const tab = makeTab(null, untitledTitle(), undefined, false);
+    set((s) => ({ tabs: [...s.tabs, tab], activeTabId: tab.id }));
+  },
+
+  forgetRecent(path) {
+    const recent = get().recent.filter((r) => r.path !== path);
+    set({ recent });
+    void saveRecent(recent);
+  },
+
+  restoreRecovery() {
+    const data = get().recovery;
+    if (!data) return;
+    const tabs = data.tabs.map((r) => {
+      const store = createDocStore(r.doc);
+      store.setState({ savedHeadId: -1 }); // restored work is not saved anywhere yet
+      return makeTab(r.path, r.title || untitledTitle(), store);
+    });
+    const mode = asMode(data.tabs[0]?.mode) ?? docMode(data.tabs[0]!.doc) ?? get().mode;
+    set((s) => {
+      const keep = s.tabs.filter((x) => x.started || !isPristine(x));
+      return { recovery: null, mode, tabs: [...keep, ...tabs], activeTabId: tabs[0]!.id };
+    });
+    void get().autosave();
+  },
+
+  discardRecovery() {
+    set({ recovery: null });
+    void clearRecovery().then(() => get().autosave());
+  },
+
+  async autosave() {
+    const s = get();
+    const dirty: RecoveredTab[] = s.tabs
+      .filter((tab) => tab.store.isDirty() && !isPristine(tab))
+      .map((tab) => ({ title: tab.title, path: tab.path, mode: s.mode, doc: tab.store.getState().doc }));
+    // Never overwrite an offer the user has not answered yet: keep it next to the new work.
+    const pending = s.recovery?.tabs ?? [];
+    await writeRecovery([...pending, ...dirty]).catch(() => {});
+  },
+
+  setTemplateDialogOpen(open) {
+    set({ templateDialogOpen: open });
+  },
+
+  setPaletteOpen(open) {
+    set({ paletteOpen: open });
   },
 
   setThemePref(pref, persist = true) {
@@ -177,7 +291,7 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   newTab() {
-    const tab = makeTab();
+    const tab = makeTab(null, untitledTitle(), undefined, false);
     set((s) => ({ tabs: [...s.tabs, tab], activeTabId: tab.id }));
   },
 
@@ -187,11 +301,14 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const doc = deserialize(await backend.readTextFile(path));
       const tab = makeTab(path, fileTitle(path), createDocStore(doc));
+      const mode = docMode(doc);
       set((s) => {
-        // Replace a pristine untitled tab instead of stacking an empty one.
-        const only = s.tabs.length === 1 && isPristine(s.tabs[0]!);
-        return { tabs: only ? [tab] : [...s.tabs, tab], activeTabId: tab.id };
+        // Replace a pristine untitled tab (or the start screen) instead of stacking an empty one.
+        const current = s.tabs.find((x) => x.id === s.activeTabId);
+        const replace = current && isPristine(current) && (!current.started || s.tabs.length === 1);
+        return { tabs: replace ? s.tabs.map((x) => (x.id === current.id ? tab : x)) : [...s.tabs, tab], activeTabId: tab.id, ...(mode ? { mode } : {}) };
       });
+      get().rememberFile(path);
     } catch (e) {
       get().showToast(t('file.openFailed', { error: errorText(e) }), 'error');
     }
@@ -206,7 +323,7 @@ export const useApp = create<AppState>((set, get) => ({
     const tab = get().activeTab();
     let path = tab.path;
     if (!path || saveAs || path.startsWith('browser:')) {
-      path = await backend.saveDialog(`${tab.title}.${FILE_EXTENSION}`, t('file.filterName'), [FILE_EXTENSION]);
+      path = await backend.saveDialog(`${safeFileName(tab.title)}.${FILE_EXTENSION}`, t('file.filterName'), [FILE_EXTENSION]);
       if (!path) return false;
       if (!path.toLowerCase().endsWith(`.${FILE_EXTENSION}`) && !path.startsWith('download:')) path += `.${FILE_EXTENSION}`;
     }
@@ -215,6 +332,8 @@ export const useApp = create<AppState>((set, get) => ({
       await backend.writeTextFile(path, serialize(tab.store.getState().doc));
       tab.store.markSaved();
       const realPath = path.startsWith('download:') ? null : path;
+      if (realPath) get().rememberFile(realPath);
+      void get().autosave();
       const title = realPath ? fileTitle(realPath) : tab.title;
       set((s) => ({ tabs: s.tabs.map((x) => (x.id === tab.id ? { ...x, path: realPath, title } : x)) }));
       return true;
@@ -233,7 +352,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
     set((s) => {
       if (s.tabs.length === 1) {
-        const fresh = makeTab();
+        const fresh = makeTab(null, untitledTitle(), undefined, false);
         return { tabs: [fresh], activeTabId: fresh.id };
       }
       const idx = s.tabs.findIndex((x) => x.id === id);
@@ -241,14 +360,15 @@ export const useApp = create<AppState>((set, get) => ({
       const activeTabId = s.activeTabId === id ? tabs[Math.max(0, idx - 1)]!.id : s.activeTabId;
       return { tabs, activeTabId };
     });
+    void get().autosave();
   },
 
   activateTab(id) {
     set({ activeTabId: id });
   },
 
-  setExportOpen(open) {
-    set({ exportOpen: open });
+  setExportOpen(open, format) {
+    set({ exportOpen: open, exportFormat: open ? (format ?? null) : null });
   },
 
   async launchModule(m) {
@@ -257,6 +377,12 @@ export const useApp = create<AppState>((set, get) => ({
     } catch (e) {
       get().showToast(t('modules.launchFailed', { name: m.name, error: errorText(e) }), 'error');
     }
+  },
+
+  rememberFile(path) {
+    const recent = pushRecent(get().recent, { path, title: fileTitle(path), at: Date.now() });
+    set({ recent });
+    void saveRecent(recent);
   },
 
   showToast(message, kind = 'info') {

@@ -12,6 +12,7 @@ export interface TaslakFile {
   app: 'taslak';
   schemaVersion: number;
   id: string;
+  meta?: TaslakDocument['meta'];
   elements: Element[];
 }
 
@@ -24,7 +25,7 @@ export function sortedElements(doc: TaslakDocument): Element[] {
 }
 
 export function serialize(doc: TaslakDocument): string {
-  const file: TaslakFile = { app: 'taslak', schemaVersion: SCHEMA_VERSION, id: doc.id, elements: sortedElements(doc) };
+  const file: TaslakFile = { app: 'taslak', schemaVersion: SCHEMA_VERSION, id: doc.id, ...(doc.meta ? { meta: doc.meta } : {}), elements: sortedElements(doc) };
   return JSON.stringify(file, null, 2);
 }
 
@@ -70,5 +71,7 @@ export function deserialize(text: string): TaslakDocument {
     if ('text' in el && typeof el.text !== 'string') (el as { text: string }).text = '';
     elements[el.id] = el;
   });
-  return { schemaVersion: SCHEMA_VERSION, id: typeof file.id === 'string' ? file.id : uid(), elements };
+  const out: TaslakDocument = { schemaVersion: SCHEMA_VERSION, id: typeof file.id === 'string' ? file.id : uid(), elements };
+  if (file.meta && typeof file.meta === 'object') out.meta = file.meta;
+  return out;
 }

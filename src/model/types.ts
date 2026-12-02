@@ -224,10 +224,20 @@ export type Element = ShapeElement | TextElement | ConnectorElement;
 export type BoxElement = ShapeElement | TextElement;
 export type ElementType = Element['type'];
 
+/** Optional description of a document used as a template (SPEC 8). */
+export interface DocumentMeta {
+  title?: string;
+  /** Gallery category: diagram | wireframe | card | mine. */
+  category?: 'diagram' | 'wireframe' | 'card' | 'mine';
+  /** Mode the editor switches to when the document is opened from the gallery. */
+  mode?: 'diagram' | 'wireframe' | 'card';
+}
+
 export interface TaslakDocument {
   schemaVersion: typeof SCHEMA_VERSION;
   id: string;
   elements: Record<string, Element>;
+  meta?: DocumentMeta;
 }
 
 export interface Rect {

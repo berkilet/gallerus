@@ -26,6 +26,10 @@ export function FileMenu() {
           {item(t('menu.saveAs'), 'Ctrl+Shift+S', () => void s.save(true))}
           <Menu.Separator className="menu-sep" />
           {item(t('menu.export'), 'Ctrl+Shift+E', () => s.setExportOpen(true))}
+          {item(t('menu.saveTemplate'), '', () => s.setTemplateDialogOpen(true))}
+          <Menu.Separator className="menu-sep" />
+          {item(t('menu.start'), '', s.showStart)}
+          {item(t('menu.palette'), 'Ctrl+K', () => s.setPaletteOpen(true))}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>

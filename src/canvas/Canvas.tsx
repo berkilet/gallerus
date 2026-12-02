@@ -363,6 +363,11 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     return () => useInteraction.getState().set({ insertItem: null });
   }, [store, rf, setTool]);
 
+  useEffect(() => {
+    useInteraction.getState().set({ fitAll: () => fitDocument(rf, store) });
+    return () => useInteraction.getState().set({ fitAll: null });
+  }, [store, rf]);
+
   const startEditing = useCallback(
     (id: string) => {
       useInteraction.getState().reveal?.(id);

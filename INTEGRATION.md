@@ -1,7 +1,7 @@
 # Integration handbook (host launcher → Taslak)
 
 For whoever adds Taslak to a launcher as a module. Everything below works **without changing Taslak's code**: only
-configuration files and the command line. Updated at the end of every phase (current: **Phase 5**).
+configuration files and the command line. Updated at the end of every phase (current: **Phase 6**).
 
 ## 1. Building and what you get
 ```bash
@@ -120,7 +120,13 @@ Resolved in one place (`src-tauri/src/paths.rs`), in this order:
 2. `<folder of the exe>/Taslak-Data` (portable; used whenever that folder is writable)
 3. OS per-user app-data folder (`%APPDATA%\app.taslak.desktop`) if the exe folder is read-only
 
-Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (user templates, Phase 6).
+Contents (all written by Taslak itself):
+- `settings.json` — own settings (theme, language)
+- `recent.json` — recent files (max 10)
+- `templates/*.taslak` — user templates ("Şablon olarak kaydet"); ordinary documents with `meta.category = "mine"`, so a host can also drop shared templates here
+- `recovery/recovery.json` — autosave of unsaved tabs (every 30 s and on close); removed when nothing is unsaved
+
+The frontend reaches these only through `read_data_file` / `write_data_file` / `delete_data_file` / `list_data_files`, which accept relative names inside the data folder only.
 
 ## 6. Checklist: adding Taslak to a launcher
 1. Build `taslak.exe` (§1) and copy it to the launcher's modules folder.
@@ -140,6 +146,7 @@ Contents: `settings.json`, `recovery/` (autosave, from Phase 6), `templates/` (u
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Phase 6:** data folder gains `recent.json`, `templates/`, `recovery/` (see §5) and four restricted data-file commands; optional document field `meta` (`title`, `category`, `mode`) — additive, schema version unchanged. Closing the window also writes the recovery file before the unsaved-changes prompt.
 - **Phase 5:** cards (`card` with `body` rich-text JSON, `labels`, `due`, `assignee`, `stripe`) and kanban `column` — additive, schema version unchanged. Inter italic (400/700) added to the bundled fonts.
 - **Phase 4:** wireframe components (`shape: 'wf'` with `component/state/variant/value`) and device frames — additive, schema version unchanged. No new host-facing settings.
 - **Phase 3:** new shape kinds and optional element fields (`lanes`, `orientation`, `cells`, `tag`, `operator`, connector `role`) — additive, schema version unchanged. Side panels (library / inspector) remember their open state in WebView local storage. Auto layout runs in a Web Worker (CSP `default-src 'self'` covers it).

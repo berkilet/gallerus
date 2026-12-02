@@ -1,6 +1,7 @@
+import { safeFileName } from '../model/fileName';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { backend } from '../host/platform';
 import { t, type MessageKey } from '../i18n';
 import { renderPdf, type Orientation, type PageSize } from '../export/pdf';
@@ -56,6 +57,10 @@ export function ExportDialog() {
   const [s, setS] = useState<Settings>(load);
   const [busy, setBusy] = useState(false);
   const up = (patch: Partial<Settings>) => setS((cur) => ({ ...cur, ...patch }));
+  const preset = useApp((x) => x.exportFormat);
+  useEffect(() => {
+    if (open && preset) up({ format: preset, ...(preset === 'jpg' ? { bg: 'white' as BgChoice } : {}) });
+  }, [open, preset]);
 
   const tab = useApp.getState().activeTab();
   const hasSelection = tab.store.getState().selection.length > 0;
@@ -76,7 +81,7 @@ export function ExportDialog() {
           ? await renderPdf(doc, { ...base, page: s.page, orientation: s.orientation })
           : await renderRaster(doc, { ...base, format: s.format, scale: s.scale });
       if (!bytes) return app.showToast(t('export.empty'), 'error');
-      const path = await backend.saveDialog(`${tab.title}.${s.format}`, s.format.toUpperCase(), [s.format === 'jpg' ? 'jpg' : s.format]);
+      const path = await backend.saveDialog(`${safeFileName(tab.title)}.${s.format}`, s.format.toUpperCase(), [s.format === 'jpg' ? 'jpg' : s.format]);
       if (!path) return;
       await backend.writeBinaryFile(path, bytes);
       setOpen(false);

@@ -4,6 +4,9 @@ import { Canvas } from '../canvas/Canvas';
 import { t } from '../i18n';
 import { useApp } from '../store/appStore';
 import { ExportDialog } from '../ui/ExportDialog';
+import { SaveTemplateDialog } from '../ui/SaveTemplateDialog';
+import { CommandPalette } from '../ui/CommandPalette';
+import { StartScreen } from './StartScreen';
 import { autoLayoutActive, Inspector } from '../ui/Inspector';
 import { LibraryPanel } from '../library/LibraryPanel';
 import { FileMenu } from './FileMenu';
@@ -23,6 +26,7 @@ function useAppShortcuts() {
         e.preventDefault();
         void f();
       };
+      if (k === 'k' && !e.shiftKey) return run(() => s.setPaletteOpen(!s.paletteOpen));
       if (k === 's') return run(() => s.save(e.shiftKey));
       if (k === 'o') return run(s.openWithDialog);
       if (k === 'n') return run(s.newTab);
@@ -84,11 +88,17 @@ export function App() {
       />
       <TabBar tabs={s.tabs} activeId={s.activeTabId} onActivate={s.activateTab} onClose={(id) => void s.closeTab(id)} onNew={s.newTab} />
       <main className="workspace">
-        {s.libraryOpen && <LibraryPanel />}
-        <div className="canvas-area">
-          <Canvas key={tab.id} store={tab.store} theme={s.theme} />
-        </div>
-        {s.inspectorOpen && <Inspector />}
+        {tab.started ? (
+          <>
+            {s.libraryOpen && <LibraryPanel />}
+            <div className="canvas-area">
+              <Canvas key={tab.id} store={tab.store} theme={s.theme} />
+            </div>
+            {s.inspectorOpen && <Inspector />}
+          </>
+        ) : (
+          <StartScreen key={tab.id} />
+        )}
         {s.toast && (
           <div className={`toast${s.toast.kind === 'error' ? ' toast--error' : ''}`} role="status" key={s.toast.id}>
             {s.toast.message}
@@ -96,6 +106,8 @@ export function App() {
         )}
       </main>
       <ExportDialog />
+      <SaveTemplateDialog />
+      <CommandPalette />
     </div>
   );
 }

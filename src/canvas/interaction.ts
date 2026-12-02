@@ -39,6 +39,8 @@ interface InteractionState {
   reveal: ((id: string) => void) | null;
   /** Inserts a library item at a client point (null = viewport center). Registered by the canvas. */
   insertItem: ((itemId: string, client: { x: number; y: number } | null) => void) | null;
+  /** Fits the whole document into view (registered by the canvas). */
+  fitAll: (() => void) | null;
   set(patch: Partial<Omit<InteractionState, 'set' | 'markFresh'>>): void;
   markFresh(ids: string[]): void;
 }
@@ -54,6 +56,7 @@ export const useInteraction = create<InteractionState>((set, get) => ({
   dropTarget: null,
   reveal: null,
   insertItem: null,
+  fitAll: null,
   set: (patch) => set(patch),
   markFresh(ids) {
     for (const id of ids) get().reveal?.(id);

@@ -3,7 +3,7 @@
 Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
 The project brief is in [SPEC.md](SPEC.md); design decisions in [DECISIONS.md](DECISIONS.md); host-launcher integration in [INTEGRATION.md](INTEGRATION.md).
 
-**Status:** Phase 5 (card mode) complete.
+**Status:** Phase 6 (start screen, templates, command palette, autosave) complete.
 
 ## Requirements
 - Node.js LTS (22+), npm
@@ -19,6 +19,7 @@ npm run dev            # frontend only, in a browser (http://localhost:1420, e.g
 npm test               # frontend unit tests (Vitest)
 (cd src-tauri && cargo test)
 npm run tokens         # regenerate tokens.json from src/style/tokens.ts
+npm run templates      # regenerate the built-in templates (src/templates/files) from src/templates/definitions.ts
 ```
 
 ## Build the portable exe
@@ -31,7 +32,10 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 ## Command line
 `taslak.exe [--theme=light|dark|system] [--file=<path.taslak>] [--settings=<path.json>]` — unknown arguments are ignored.
 
-## Keyboard shortcuts (implemented so far)
+## Start screen
+New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder.
+
+## Keyboard shortcuts
 | Key | Action |
 |---|---|
 | V / H | Select / hand tool |
@@ -67,6 +71,8 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 | Ctrl+N / O / S / Shift+S / W | New tab / open / save / save as / close tab |
 | Ctrl+Shift+E | Export (PNG, JPG, PDF) |
 | Ctrl+Tab | Next tab |
+| Ctrl+K | Command palette: commands, elements, templates (e.g. "karar", "swimlane", "PDF olarak dışa aktar") |
+| File › Şablon olarak kaydet | Save the document as a user template (start screen › Şablonlarım) |
 
 ## Architecture (summary)
 ```

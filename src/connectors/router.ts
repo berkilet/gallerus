@@ -121,8 +121,15 @@ class Heap {
 
 export function orthogonalRoute(req: OrthoRequest): Point[] {
   const { start, end, startDir, endDir } = req;
-  const s1 = startDir ? { x: start.x + startDir.x * STUB, y: start.y + startDir.y * STUB } : { ...start };
-  const e1 = endDir ? { x: end.x + endDir.x * STUB, y: end.y + endDir.y * STUB } : { ...end };
+  // Facing anchors closer than two stubs (tight layouts): shorten both stubs so they meet in the middle
+  // instead of overshooting each other, which would force a loop.
+  let stub = STUB;
+  if (startDir && endDir && startDir.x === -endDir.x && startDir.y === -endDir.y) {
+    const gap = (end.x - start.x) * startDir.x + (end.y - start.y) * startDir.y;
+    if (gap > 0 && gap < 2 * STUB) stub = gap / 2;
+  }
+  const s1 = startDir ? { x: start.x + startDir.x * stub, y: start.y + startDir.y * stub } : { ...start };
+  const e1 = endDir ? { x: end.x + endDir.x * stub, y: end.y + endDir.y * stub } : { ...end };
 
   // Obstacles: inflated; shrink/drop those that swallow the stub points (shapes placed very close together).
   const obstacles: Rect[] = [];

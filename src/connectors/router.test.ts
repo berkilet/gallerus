@@ -18,6 +18,13 @@ describe('orthogonal router', () => {
     expect(r).toEqual([{ x: 100, y: 50 }, { x: 300, y: 50 }]);
   });
 
+  it('tight vertical gap: straight line, no loop', () => {
+    const a: Rect = { x: 0, y: 0, w: 200, h: 80 };
+    const b: Rect = { x: 0, y: 120, w: 200, h: 80 };
+    const r = orthogonalRoute({ start: { x: 100, y: 80 }, startDir: { x: 0, y: 1 }, end: { x: 100, y: 120 }, endDir: { x: 0, y: -1 }, obstacles: [a, b] });
+    expect(r).toEqual([{ x: 100, y: 80 }, { x: 100, y: 120 }]);
+  });
+
   it('goes around an obstacle in between', () => {
     const blocker: Rect = { x: 180, y: 0, w: 60, h: 100 };
     const r = orthogonalRoute({ start: { x: 100, y: 50 }, startDir: { x: 1, y: 0 }, end: { x: 320, y: 50 }, endDir: { x: -1, y: 0 }, obstacles: [blocker] });
