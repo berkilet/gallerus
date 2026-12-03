@@ -22,6 +22,7 @@ import { TextEditor } from './TextEditor';
 import { useTool } from './tools';
 import { TransformHandles } from './TransformHandles';
 import { CardFields } from './CardFields';
+import { WfDateField } from './WfDateField';
 import { useConnectorDrag } from './useConnectorDrag';
 
 /** Local (unrotated) anchor positions for the hover dots. */
@@ -256,6 +257,7 @@ export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps
       {isCard && !editing && tool === 'select' && <CardChecks el={el} />}
       {isCard && el.type === 'shape' && !editing && tool === 'select' && !el.locked && <CardFields el={el} selected={!!selected} single={single} />}
       {el.type === 'shape' && el.shape === 'column' && tool === 'select' && <AddCardButton col={el} />}
+      {el.type === 'shape' && el.shape === 'wf' && el.component === 'datepicker' && selected && single && interactive && <WfDateField el={el} />}
       {editing && !isCard && <TextEditor el={el} color={resolveColors(el, theme).text} />}
       {interactive && !container && (!selected || connecting) && <ConnectionDots el={el} highlight={target?.side} />}
       {selected && single && interactive && !connecting && <TransformHandles el={el} />}

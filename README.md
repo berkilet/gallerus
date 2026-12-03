@@ -33,7 +33,7 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 `taslak.exe [--theme=light|dark|system] [--file=<path.taslak>] [--settings=<path.json>]` — unknown arguments are ignored.
 
 ## Start screen
-New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder.
+New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder. The start screen follows the light / dark theme, and sample dates in templates and library items are always around today.
 
 ## Charts, icons and diagrams from text
 - **Charts**: copy two or more columns in Excel and paste them on the canvas (Ctrl+V) — a column chart appears; double-click it to edit the data or switch to bar, line, area, pie or donut. Charts are also in the library.
@@ -131,6 +131,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | B | Button |
 | I | Input |
 | X | Image |
+| click | Open the calendar of a date picker |
 | O | Avatar |
 
 ### Cards

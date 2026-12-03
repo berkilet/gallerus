@@ -142,7 +142,7 @@
           "color": "blue"
         }
       ],
-      "due": "2027-01-18",
+      "due": "1990-06-10",
       "style": {
         "color": "gray",
         "fill": "tint",
@@ -204,7 +204,7 @@
       "autoGrow": true,
       "body": [],
       "labels": [],
-      "due": "2027-01-14",
+      "due": "1990-06-06",
       "stripe": false,
       "style": {
         "color": "gray",
@@ -348,7 +348,7 @@
           "color": "teal"
         }
       ],
-      "due": "2027-01-21",
+      "due": "1990-06-13",
       "assignee": "Murat Demir",
       "style": {
         "color": "gray",

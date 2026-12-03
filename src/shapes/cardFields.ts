@@ -61,36 +61,6 @@ export function assigneeSuggestions(doc: TaslakDocument, current?: string): stri
   return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr')).map(([a]) => a);
 }
 
-// ---- Dates ----
-
-const pad = (n: number) => String(n).padStart(2, '0');
-export const toIso = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
-
-/** `gg.aa.yyyy` (also `g.a.yyyy`, `-` or `/` separators, two-digit years) → ISO, or null when not a real date. */
-export function parseTrDate(text: string): string | null {
-  const m = /^\s*(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})\s*$/.exec(text);
-  if (!m) return null;
-  const d = Number(m[1]);
-  const mo = Number(m[2]);
-  let y = Number(m[3]);
-  if (m[3]!.length === 2) y += 2000;
-  const dt = new Date(Date.UTC(y, mo - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
-  return toIso(y, mo, d);
-}
-
-/** Weeks of a month, Monday first; days outside the month are null. `month` is 1–12. */
-export function monthGrid(year: number, month: number): (number | null)[][] {
-  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay(); // 0 = Sunday
-  const lead = (first + 6) % 7;
-  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
-  const cells: (number | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => i + 1)];
-  while (cells.length % 7) cells.push(null);
-  const weeks: (number | null)[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-  return weeks;
-}
-
 // ---- Templates ----
 
 const URGENT = new Set(['acil', 'öncelikli', 'yüksek öncelik', 'urgent', 'high priority']);

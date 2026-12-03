@@ -95,6 +95,7 @@ export const SHORTCUTS = [
   { id: 'wf-button', category: 'wireframe', label: 'wf.button', keys: ['B'], tool: 'wf:button', modes: ['wireframe'] },
   { id: 'wf-input', category: 'wireframe', label: 'wf.input', keys: ['I'], tool: 'wf:input', modes: ['wireframe'] },
   { id: 'wf-image', category: 'wireframe', label: 'wf.image', keys: ['X'], tool: 'wf:image', modes: ['wireframe'] },
+  { id: 'wf-date', category: 'wireframe', label: 'sc.wfDate', keys: [], gesture: 'sc.g.click', modes: ['wireframe'], words: 'tarih takvim date calendar' },
   { id: 'wf-avatar', category: 'wireframe', label: 'wf.avatar', keys: ['O'], tool: 'wf:avatar', modes: ['wireframe'] },
   // Cards
   { id: 'card', category: 'card', label: 'card.plain', keys: ['C'], tool: 'card', modes: ['card'] },

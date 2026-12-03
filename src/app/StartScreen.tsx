@@ -1,10 +1,10 @@
 import { CreditCard, FileText, LayoutDashboard, RotateCcw, Search, Trash2, Workflow, X } from 'lucide-react';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { buildSvg } from '../export/svg';
+import { toIso, today } from '../model/dates';
 import { backend } from '../host/platform';
 import { t, type MessageKey } from '../i18n';
 import { useApp, type Mode } from '../store/appStore';
-import { cssVariables } from '../style/tokens';
 import { builtinTemplates, type TemplateEntry } from '../templates/registry';
 import { deleteUserTemplate, listUserTemplates } from '../templates/userTemplates';
 import { matches } from '../ui/search';
@@ -23,19 +23,18 @@ const BLANK: [Mode, MessageKey, typeof Workflow][] = [
   ['card', 'mode.card', CreditCard],
 ];
 
-/** The gallery is always dark (SPEC 8), built from the same chrome tokens as the dark theme. */
-const DARK_VARS = cssVariables('dark') as React.CSSProperties;
-
 const thumbCache = new Map<string, string>();
-/** Thumbnail = the export pipeline's SVG (SPEC 8), light theme on white. */
+/** Thumbnail = the export pipeline's SVG (SPEC 8), light theme on white in both app themes. */
 function thumbnail(entry: TemplateEntry): string {
-  let svg = thumbCache.get(entry.id);
+  // Keyed by day too: built-in thumbnails show sample dates around today.
+  const key = `${entry.id}@${toIso(today())}`;
+  let svg = thumbCache.get(key);
   if (svg === undefined) {
     const out = buildSvg(entry.doc(), { theme: 'light', margin: 24, background: 'white', grid: false });
     // Tall documents (long flows) show their beginning at a readable size instead of a thin strip.
     const fit = out && out.height / out.width > 1.1 ? 'xMidYMin slice' : 'xMidYMid meet';
     svg = out ? out.svg.replace(/^<svg([^>]*?) width="[\d.]+" height="[\d.]+"/, `<svg$1 width="100%" height="100%" preserveAspectRatio="${fit}"`) : '';
-    thumbCache.set(entry.id, svg);
+    thumbCache.set(key, svg);
   }
   return svg;
 }
@@ -86,12 +85,12 @@ export function StartScreen() {
     if (!entry.file) return;
     if (!(await backend.ask(t('start.deleteConfirm', { name: entry.meta.title }), t('start.deleteTemplate')))) return;
     await deleteUserTemplate(entry.file).catch(() => {});
-    thumbCache.delete(entry.id);
+    for (const k of thumbCache.keys()) if (k.startsWith(`${entry.id}@`)) thumbCache.delete(k);
     reloadMine();
   };
 
   return (
-    <div className="start" style={DARK_VARS} data-theme="dark">
+    <div className="start">
       <div className="start__inner">
         <section className="start__section">
           <h2 className="start__h">{t('start.new')}</h2>

@@ -4,17 +4,17 @@
  * apply on Enter, Esc / clicking outside leaves them unchanged.
  */
 import * as Popover from '@radix-ui/react-popover';
-import { Calendar, ChevronLeft, ChevronRight, Flag, Tag, User, X } from 'lucide-react';
+import { Calendar, Flag, Tag, User, X } from 'lucide-react';
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { useStore } from 'zustand';
 import { useDocStore } from '../canvas/docContext';
-import { getLanguage, t, type MessageKey } from '../i18n';
+import { t, type MessageKey } from '../i18n';
 import type { Priority, ShapeElement } from '../model/types';
-import { formatDate } from '../shapes/card';
-import { assigneeSuggestions, labelColor, labelSuggestions, monthGrid, parseTrDate, PRIORITIES, PRIORITY_HUE, PRIORITY_KEY, toIso } from '../shapes/cardFields';
+import { assigneeSuggestions, labelColor, labelSuggestions, PRIORITIES, PRIORITY_HUE, PRIORITY_KEY } from '../shapes/cardFields';
 import { HUES } from '../style/palette';
 import { roles } from '../style/resolve';
 import { useApp } from '../store/appStore';
+import { DatePicker } from './DatePicker';
 import { addLabel, removeLabel, setAssignee, setDue, setPriority, updateLabel } from '../store/cardCommands';
 
 interface EditorProps {
@@ -147,83 +147,17 @@ export function LabelEditor({ ids, index, onDone }: EditorProps & { index?: numb
 
 export function DueEditor({ ids, onDone }: EditorProps) {
   const store = useDocStore();
-  const cards = useCards(ids);
-  const due = cards[0]?.due;
-  const today = new Date();
-  const start = /^(\d{4})-(\d{2})/.exec(due ?? '');
-  const [ym, setYm] = useState<[number, number]>(start ? [Number(start[1]), Number(start[2])] : [today.getFullYear(), today.getMonth() + 1]);
-  const [text, setText] = useState(formatDate(due));
-  const [bad, setBad] = useState(false);
-  const locale = getLanguage() === 'tr' ? 'tr-TR' : 'en-GB';
-  const [y, m] = ym;
-  const monthName = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1));
-  // Monday-first weekday initials: 2024-01-01 was a Monday.
-  const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2024, 0, 1 + i)));
-  const todayIso = toIso(today.getFullYear(), today.getMonth() + 1, today.getDate());
-  const choose = (iso: string | null) => {
-    setDue(store, ids, iso);
-    onDone();
-  };
-  const shift = (d: number) => setYm(([yy, mm]) => (mm + d < 1 ? [yy - 1, 12] : mm + d > 12 ? [yy + 1, 1] : [yy, mm + d]));
-  const commitText = () => {
-    if (!text.trim()) return choose(null);
-    const iso = parseTrDate(text);
-    if (iso) choose(iso);
-    else setBad(true);
-  };
+  const due = useCards(ids)[0]?.due ?? null;
   return (
-    <div className="card-pop card-pop--date" onKeyDown={keys(commitText)}>
-      <input
-        className={`text-input card-pop__input${bad ? ' is-invalid' : ''}`}
-        value={text}
-        placeholder={t('card.datePlaceholder')}
-        aria-label={t('card.due')}
-        aria-invalid={bad}
-        onChange={(e) => {
-          setText(e.target.value);
-          setBad(false);
-          const iso = parseTrDate(e.target.value);
-          if (iso) setYm([Number(iso.slice(0, 4)), Number(iso.slice(5, 7))]);
-        }}
-      />
-      <div className="cal__head">
-        <button className="icon-btn" title={t('card.prevMonth')} aria-label={t('card.prevMonth')} onClick={() => shift(-1)}>
-          <ChevronLeft size={15} />
-        </button>
-        <span className="cal__month">{monthName}</span>
-        <button className="icon-btn" title={t('card.nextMonth')} aria-label={t('card.nextMonth')} onClick={() => shift(1)}>
-          <ChevronRight size={15} />
-        </button>
-      </div>
-      <div className="cal__grid" role="grid" aria-label={monthName}>
-        {weekdays.map((w, i) => (
-          <span key={`w${i}`} className="cal__wd" aria-hidden>
-            {w.slice(0, 2)}
-          </span>
-        ))}
-        {monthGrid(y, m)
-          .flat()
-          .map((d, i) => {
-            if (!d) return <span key={`e${i}`} />;
-            const iso = toIso(y, m, d);
-            return (
-              <button key={iso} className={`cal__day${iso === todayIso ? ' is-today' : ''}`} aria-pressed={iso === due} onClick={() => choose(iso)}>
-                {d}
-              </button>
-            );
-          })}
-      </div>
-      <div className="card-pop__row">
-        <button className="btn btn--small" onClick={() => choose(todayIso)}>
-          {t('card.today')}
-        </button>
-        {due && (
-          <button className="btn btn--small" onClick={() => choose(null)}>
-            {t('card.clearDue')}
-          </button>
-        )}
-      </div>
-    </div>
+    <DatePicker
+      value={due}
+      label={t('card.due')}
+      clearLabel={t('card.clearDue')}
+      onChange={(iso) => {
+        setDue(store, ids, iso);
+        onDone();
+      }}
+    />
   );
 }
 

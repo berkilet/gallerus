@@ -3,7 +3,8 @@ import { createShape } from '../model/defaults';
 import { createDocument, deserialize, serialize } from '../model/document';
 import type { ShapeElement, TaslakDocument } from '../model/types';
 import { cardLayout } from './card';
-import { assigneeSuggestions, labelColor, labelSuggestions, monthGrid, parseTrDate, priorityFromLegacy, stripeHue, withLabel } from './cardFields';
+import { assigneeSuggestions, labelColor, labelSuggestions, priorityFromLegacy, stripeHue, withLabel } from './cardFields';
+import { monthGrid, parseTrDate } from '../model/dates';
 import { initials } from './special';
 
 const card = (patch: Partial<ShapeElement> = {}) => createShape('card', 0, 0, patch);

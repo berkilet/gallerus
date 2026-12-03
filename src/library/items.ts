@@ -10,6 +10,7 @@ import { createWf } from '../model/wireframe';
 import { defaultChart } from '../model/chart';
 import type { RichDoc } from '../model/rich';
 import { fitTextHeight } from '../store/commands';
+import { addDays, formatTr, today } from '../model/dates';
 
 export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'charts' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback' | 'cards' | 'board';
 /** Library mode a category belongs to (the mode switcher picks the visible set). */
@@ -43,6 +44,12 @@ export interface LibraryItem {
 const shape = (kind: ShapeKind, patch: Partial<ShapeElement> = {}) => (at: Point) => [createShape(kind, at.x, at.y, patch)];
 const sized = (kind: ShapeKind, w: number, h: number, patch: Partial<ShapeElement> = {}) => (at: Point) => [createShape(kind, at.x, at.y, { w, h, ...patch })];
 const st = (s: Partial<ElementStyle>) => s as ElementStyle;
+/** Wireframe table sample: the date column holds the last few days (computed when the table is created). */
+const sampleTable = () => [
+  ['Ad', 'Durum', 'Tarih'],
+  ['Ayşe Yılmaz', 'Aktif', formatTr(addDays(today(), -1))],
+  ['Mehmet Kaya', 'Beklemede', formatTr(addDays(today(), -3))],
+];
 const chart = (kind: ChartKind) => (at: Point) => [createShape('chart', at.x, at.y, { chart: defaultChart(kind), ...(kind === 'pie' || kind === 'donut' ? { w: 320 } : {}) })];
 
 function arrow(dx: number, dy: number, patch: Partial<ConnectorElement>) {
@@ -144,7 +151,7 @@ export const LIBRARY: LibraryItem[] = [
   wf('wfContent', 'heading', 'wf.heading', 'başlık heading'),
   wf('wfContent', 'paragraph', 'wf.paragraph', 'paragraf lorem metin'),
   wf('wfContent', 'list', 'wf.list', 'liste madde list'),
-  { id: 'wf-table', category: 'wfContent', label: 'wf.table', keywords: 'tablo table grid', create: shape('table', { style: st({ color: 'gray' }), cells: [['Ad', 'Durum', 'Tarih'], ['Ayşe Yılmaz', 'Aktif', '12.03.2025'], ['Mehmet Kaya', 'Beklemede', '10.03.2025']] }) },
+  { id: 'wf-table', category: 'wfContent', label: 'wf.table', keywords: 'tablo table grid', create: (at) => shape('table', { style: st({ color: 'gray' }), cells: sampleTable() })(at) },
   wf('wfContent', 'card', 'wf.card', 'kart card'),
   wf('wfContent', 'avatar', 'wf.avatar', 'avatar profil kullanıcı'),
   wf('wfContent', 'image', 'wf.image', 'görsel resim image yer tutucu placeholder'),

@@ -1,11 +1,13 @@
 /** Wireframe component catalogue: default size, text and options for each component (SPEC 4.2). */
+import { formatTr, today } from './dates';
 import { createShape } from './defaults';
 import type { ShapeElement, WfComponent } from './types';
 
 interface WfDefaults {
   w: number;
   h: number;
-  text: string;
+  /** A function for text computed when the component is created (today's date). */
+  text: string | (() => string);
   patch?: Partial<ShapeElement>;
   /** Height follows the text (paragraph, list, heading). */
   grow?: boolean;
@@ -29,7 +31,7 @@ export const WF_DEFAULTS: Record<WfComponent, WfDefaults> = {
   toggle: { w: 200, h: 24, text: 'Bildirimler', patch: { state: 'selected' } },
   dropdown: { w: 240, h: 40, text: 'Seçiniz' },
   slider: { w: 240, h: 24, text: '', patch: { value: 40 } },
-  datepicker: { w: 200, h: 40, text: '12.03.2025' },
+  datepicker: { w: 200, h: 40, text: () => formatTr(today()) },
   heading: { w: 320, h: 34, text: 'Başlık', grow: true },
   paragraph: { w: 320, h: 80, text: LOREM, grow: true },
   list: { w: 240, h: 96, text: 'Birinci madde\nİkinci madde\nÜçüncü madde', grow: true },
@@ -49,7 +51,7 @@ export function createWf(component: WfComponent, cx: number, cy: number, patch: 
   return createShape('wf', cx, cy, {
     w: d.w,
     h: d.h,
-    text: d.text,
+    text: typeof d.text === 'function' ? d.text() : d.text,
     component,
     state: 'normal',
     autoGrow: !!d.grow,
