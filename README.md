@@ -43,44 +43,102 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Copy to clipboard** (Ctrl+Shift+C, File menu, command palette, export dialog): the selection — or the whole page — as a sharp PNG (2x, white background, 16 px margin) to paste straight into Word, Outlook or PowerPoint. It pastes at its on-screen size. Ctrl+C still copies elements inside the app.
 
 ## Keyboard shortcuts
-| Key | Action |
+Press **F1** (or the ? icon at the top right) for the searchable shortcut guide inside the app.
+
+<!-- shortcuts:start (generated from src/shortcuts/registry.ts; npm run docs:shortcuts) -->
+### Basics
+| Keys | Action |
 |---|---|
-| V / H | Select / hand tool |
-| R / O / D / T / N | Box / ellipse / diamond / text / sticky note (then click on the canvas) |
-| A | Arrow tool: drag from a shape (or anywhere) to another shape |
-| Ctrl + Arrow keys | Add a connected copy of the selected shape in that direction (also while typing) |
-| "+" around a selected shape | Click: connected copy · drag: place it yourself |
-| Drag a hover dot on a shape edge | Draw an arrow; drop on empty canvas → quick shape picker (1–9) |
-| Double-click / type on a selected arrow | Edit its label; drag the label to slide it along the line |
-| Drag an arrow's middle segment | Manual route (toolbar → "Otomatik yönlendir" resets) |
-| Alt while dragging an arrow end | Do not snap to shapes |
-| Double-click empty canvas | New rounded box, typing immediately |
-| Drag from the left library (or click a tile) | Insert flowchart / general / swimlane / org / mind map / sequence elements |
-| C / S (card mode) | Card / kanban column |
-| Double-click a card | Card editor (title, bold, italic, underline, lists, checklist, link) |
-| Click a checklist box on a card | Toggle it |
-| Wireframe mode: B / I / X / O | Button / text input / image placeholder / avatar |
-| Ctrl+Shift+L | Auto layout (selection of 2+ or whole page; direction in the inspector) |
-| Tab / Enter on a mind-map node | Add child / sibling (also while typing) |
-| Drop a shape inside a swimlane / frame / group | It becomes a child and moves with the container |
-| Double-click shape, Enter, or just start typing | Edit text (Esc or click elsewhere to finish) |
-| Ctrl+Z, Ctrl+Shift+Z / Ctrl+Y | Undo / redo |
-| Ctrl+C / X / V, Ctrl+D | Copy / cut / paste, duplicate |
-| Ctrl+Alt+C / Ctrl+Alt+V | Copy / paste style |
-| Ctrl+A, Delete | Select all, delete |
-| Arrow keys (Shift) | Nudge 1 px (8 px) |
-| Ctrl+] / Ctrl+[ | Bring to front / send to back |
-| Shift while resizing / rotating | Keep aspect ratio / 15° steps |
-| Alt (hold) | Temporarily disable grid snapping |
-| Wheel, Space+drag, middle drag | Pan |
-| Ctrl + wheel | Zoom |
-| Shift + 1 | Fit all |
-| Ctrl+N / O / S / Shift+S / W | New tab / open / save / save as / close tab |
-| Ctrl+Shift+E | Export (PNG, JPG, PDF, SVG) |
-| Ctrl+Shift+C | Copy selection (or page) to the clipboard as an image |
-| Ctrl+Tab | Next tab |
-| Ctrl+K | Command palette: commands, elements, templates (e.g. "karar", "swimlane", "PDF olarak dışa aktar") |
-| File › Şablon olarak kaydet | Save the document as a user template (start screen › Şablonlarım) |
+| V | Select |
+| H | Hand |
+| Ctrl+K | Command palette |
+| F1 | Keyboard shortcuts |
+| Ctrl+Z | Undo |
+| Ctrl+Shift+Z / Ctrl+Y | Redo |
+| Ctrl+A | Select all |
+| Delete / Backspace | Delete |
+| Esc | Clear selection |
+| Ctrl+C | Copy elements |
+| Ctrl+X | Cut |
+| Ctrl+V | Paste (an Excel table becomes a chart) |
+
+### Drawing
+| Keys | Action |
+|---|---|
+| R | Box |
+| O | Ellipse |
+| D | Diamond |
+| T | Text |
+| N | Sticky note |
+| click, drag | Add from the library |
+| double-click | New box on empty canvas |
+| Enter | Edit text (or just start typing) |
+| Esc / Ctrl+Enter | Finish text |
+| Tab | Mind map: child |
+| Enter | Mind map: sibling |
+
+### Connections
+| Keys | Action |
+|---|---|
+| A | Arrow |
+| Ctrl+←↑→↓ | Add a connected copy that way |
+| click, drag | Shape's + button: connected copy |
+| drag | Draw an arrow from a dot on a shape's edge |
+| 1–9 | Pick in the quick shape picker |
+| drag | Route an arrow by hand (drag a middle segment) |
+| drag | Slide an arrow label along the line |
+| Alt + drag | Move an arrow end without snapping |
+| double-click | Edit an arrow's label |
+
+### Editing
+| Keys | Action |
+|---|---|
+| Ctrl+D | Duplicate |
+| Ctrl+Alt+C | Copy style |
+| Ctrl+Alt+V | Paste style |
+| ←↑→↓ / Shift+←↑→↓ | Nudge (1 px, 8 px with Shift) |
+| Ctrl+] | Bring to front |
+| Ctrl+[ | Send to back |
+| Ctrl+Shift+L | Auto layout |
+| drag | Drop into a swimlane or frame to put it inside |
+| Shift + while resizing | Keep ratio, rotate in 15° steps |
+| Alt + hold | Temporarily disable grid snapping |
+
+### View
+| Keys | Action |
+|---|---|
+| Space + drag | Pan the canvas (wheel and middle button too) |
+| Ctrl + wheel | Zoom in, out |
+| Shift+1 | Fit to screen |
+
+### File
+| Keys | Action |
+|---|---|
+| Ctrl+N | New |
+| Ctrl+O | Open |
+| Ctrl+S | Save |
+| Ctrl+Shift+S | Save as |
+| Ctrl+W | Close tab |
+| Ctrl+Tab / Ctrl+Shift+Tab | Next, previous tab |
+| Ctrl+Shift+E | Export |
+| Ctrl+Shift+C | Copy to clipboard |
+
+### Wireframe
+| Keys | Action |
+|---|---|
+| B | Button |
+| I | Input |
+| X | Image |
+| O | Avatar |
+
+### Cards
+| Keys | Action |
+|---|---|
+| C | Card |
+| S | Column |
+| double-click | Open the card editor |
+| click | Tick a checklist box |
+<!-- shortcuts:end -->
 
 ## Architecture (summary)
 ```

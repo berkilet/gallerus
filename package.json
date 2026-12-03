@@ -10,7 +10,8 @@
     "test": "vitest run",
     "tokens": "tsx scripts/gen-tokens.mjs",
     "tauri": "tauri",
-    "templates": "node -e \"process.env.GEN_TEMPLATES='1';require('child_process').execSync('npx vitest run src/templates',{stdio:'inherit'})\""
+    "templates": "node -e \"process.env.GEN_TEMPLATES='1';require('child_process').execSync('npx vitest run src/templates',{stdio:'inherit'})\"",
+    "docs:shortcuts": "UPDATE_README=1 vitest run src/shortcuts/registry.test.ts"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.0",

@@ -85,6 +85,7 @@ export function LibraryPanel() {
       key={item.id}
       className="lib-tile"
       title={t(item.label)}
+      // shortcut: library-drag
       draggable
       onDragStart={(e) => {
         e.dataTransfer.setData(LIBRARY_MIME, item.id);

@@ -35,6 +35,7 @@ export function TransformHandles({ el }: { el: Element }) {
     const p = toFlow(e);
     if (d.kind === 'rotate') {
       let a = angleFromCenter(center(d.start), p);
+      // shortcut: keep-ratio (15° steps here, aspect ratio when resizing below)
       if (e.shiftKey) a = Math.round(a / 15) * 15;
       else if (Math.abs(a - Math.round(a / 90) * 90) < 3) a = Math.round(a / 90) * 90; // gentle snap to axes
       setRect(store, el.id, { rotation: a % 360 }, 'Döndür');

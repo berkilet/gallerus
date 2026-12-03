@@ -36,7 +36,7 @@ const PLUS_OFFSET: Record<Side, { dx: number; dy: number }> = {
   left: { dx: -1, dy: 0 },
 };
 
-/** Hover connection dots: drag one to draw a connector from that side. */
+/** Hover connection dots: drag one to draw a connector from that side. shortcut: hover-dot */
 function ConnectionDots({ el, highlight }: { el: BoxElement; highlight: Side | null | undefined }) {
   const store = useDocStore();
   const drag = useConnectorDrag(store);
@@ -59,7 +59,7 @@ function ConnectionDots({ el, highlight }: { el: BoxElement; highlight: Side | n
   );
 }
 
-/** "+" buttons on the four sides of a selected shape: click = connected copy, drag = choose where. */
+/** "+" buttons on the four sides of a selected shape: click = connected copy, drag = choose where. shortcut: plus-buttons */
 function QuickAddButtons({ el }: { el: BoxElement }) {
   const store = useDocStore();
   const rf = useReactFlow();
@@ -161,7 +161,7 @@ function ContainerGrips({ el }: { el: BoxElement }) {
   );
 }
 
-/** Clickable checklist boxes on a card: toggling does not open the editor. */
+/** Clickable checklist boxes on a card: toggling does not open the editor. shortcut: checklist */
 function CardChecks({ el }: { el: ShapeElement }) {
   const store = useDocStore();
   return (

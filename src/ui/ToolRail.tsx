@@ -1,4 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
+import { toolKey } from '../shortcuts/registry';
 import {
   Circle, Cloud, Columns3, Diamond, Image as ImageIcon, SquareKanban, MoveUpRight, RectangleEllipsis, TextCursorInput, Hand, Hexagon, MessageSquare, MousePointer2, RectangleHorizontal, Shapes, Square, Star,
   StickyNote, Triangle, Type, type LucideIcon,
@@ -12,42 +13,41 @@ interface ToolDef {
   tool: Tool;
   icon: LucideIcon;
   label: MessageKey;
-  key?: string;
 }
 
 const MAIN: ToolDef[] = [
-  { tool: 'select', icon: MousePointer2, label: 'tool.select', key: 'V' },
-  { tool: 'hand', icon: Hand, label: 'tool.hand', key: 'H' },
-  { tool: 'rect', icon: Square, label: 'shape.rect', key: 'R' },
-  { tool: 'ellipse', icon: Circle, label: 'shape.ellipse', key: 'O' },
-  { tool: 'diamond', icon: Diamond, label: 'shape.diamond', key: 'D' },
-  { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
-  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
-  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
+  { tool: 'select', icon: MousePointer2, label: 'tool.select' },
+  { tool: 'hand', icon: Hand, label: 'tool.hand' },
+  { tool: 'rect', icon: Square, label: 'shape.rect' },
+  { tool: 'ellipse', icon: Circle, label: 'shape.ellipse' },
+  { tool: 'diamond', icon: Diamond, label: 'shape.diamond' },
+  { tool: 'text', icon: Type, label: 'tool.text' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector' },
+  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky' },
 ];
 
 /** Wireframe mode: components instead of flowchart shapes (B button, I input, X image). */
 const WIREFRAME: ToolDef[] = [
-  { tool: 'select', icon: MousePointer2, label: 'tool.select', key: 'V' },
-  { tool: 'hand', icon: Hand, label: 'tool.hand', key: 'H' },
-  { tool: 'rect', icon: Square, label: 'shape.rect', key: 'R' },
-  { tool: 'wf:button', icon: RectangleEllipsis, label: 'wf.button', key: 'B' },
-  { tool: 'wf:input', icon: TextCursorInput, label: 'wf.input', key: 'I' },
-  { tool: 'wf:image', icon: ImageIcon, label: 'wf.image', key: 'X' },
-  { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
-  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
-  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
+  { tool: 'select', icon: MousePointer2, label: 'tool.select' },
+  { tool: 'hand', icon: Hand, label: 'tool.hand' },
+  { tool: 'rect', icon: Square, label: 'shape.rect' },
+  { tool: 'wf:button', icon: RectangleEllipsis, label: 'wf.button' },
+  { tool: 'wf:input', icon: TextCursorInput, label: 'wf.input' },
+  { tool: 'wf:image', icon: ImageIcon, label: 'wf.image' },
+  { tool: 'text', icon: Type, label: 'tool.text' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector' },
+  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky' },
 ];
 
 /** Card mode: cards and kanban columns. */
 const CARDS: ToolDef[] = [
-  { tool: 'select', icon: MousePointer2, label: 'tool.select', key: 'V' },
-  { tool: 'hand', icon: Hand, label: 'tool.hand', key: 'H' },
-  { tool: 'card', icon: SquareKanban, label: 'card.plain', key: 'C' },
-  { tool: 'column', icon: Columns3, label: 'card.column', key: 'S' },
-  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky', key: 'N' },
-  { tool: 'text', icon: Type, label: 'tool.text', key: 'T' },
-  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector', key: 'A' },
+  { tool: 'select', icon: MousePointer2, label: 'tool.select' },
+  { tool: 'hand', icon: Hand, label: 'tool.hand' },
+  { tool: 'card', icon: SquareKanban, label: 'card.plain' },
+  { tool: 'column', icon: Columns3, label: 'card.column' },
+  { tool: 'sticky', icon: StickyNote, label: 'shape.sticky' },
+  { tool: 'text', icon: Type, label: 'tool.text' },
+  { tool: 'connector', icon: MoveUpRight, label: 'tool.connector' },
 ];
 
 const MORE: ToolDef[] = [
@@ -72,7 +72,7 @@ export function ToolRail() {
       className="rail-btn"
       aria-pressed={tool === d.tool}
       aria-label={t(d.label)}
-      title={d.key ? `${t(d.label)} (${d.key})` : t(d.label)}
+      title={toolKey(d.tool, mode) ? `${t(d.label)} (${toolKey(d.tool, mode)})` : t(d.label)}
       onClick={() => {
         setTool(d.tool);
         setOpen(false);

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { hit } from '../shortcuts/registry';
 import type { Element } from '../model/types';
 import { fontSpecOf } from '../shapes/ElementSvg';
 import { elementTextBox } from '../shapes/outline';
@@ -91,12 +92,12 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
       onBlur={finish}
       onKeyDown={(e) => {
         e.stopPropagation();
-        if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+        if (hit(e, 'finish-text')) {
           e.preventDefault();
           finish();
         }
         // Mind map: Enter finishes, Tab finishes and adds a child.
-        if (isMindNode(el) && ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab')) {
+        if (isMindNode(el) && (hit(e, 'mind-sibling') || hit(e, 'mind-child'))) {
           e.preventDefault();
           finish();
           if (e.key === 'Tab') {
@@ -110,7 +111,7 @@ export function TextEditor({ el, color }: { el: Element; color: string }) {
           return;
         }
         // Ctrl+Arrow: finish and quick-add a connected shape in that direction (keyboard-only flowcharts).
-        const side = (e.ctrlKey || e.metaKey) && ARROW_SIDE[e.key];
+        const side = hit(e, 'quick-add') && ARROW_SIDE[e.key];
         if (side) {
           e.preventDefault();
           finish();

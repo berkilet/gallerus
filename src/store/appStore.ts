@@ -67,6 +67,8 @@ interface AppState {
   recovery: RecoveryData | null;
   templateDialogOpen: boolean;
   paletteOpen: boolean;
+  /** Keyboard shortcut guide (F1). */
+  guideOpen: boolean;
   /** Text of the "diagram from text" dialog; null when closed. */
   mermaidText: string | null;
   /** Chart element whose data editor is open. */
@@ -101,6 +103,7 @@ interface AppState {
   activateTab(id: string): void;
   setExportOpen(open: boolean, format?: 'png' | 'jpg' | 'pdf' | 'svg'): void;
   launchModule(m: ModuleEntry): Promise<void>;
+  setGuideOpen(open: boolean): void;
   showToast(message: string, kind?: 'info' | 'error', opts?: ToastOptions): void;
   /** Copies the selection (or the whole page) to the system clipboard as a PNG. */
   copyImage(selection?: string[]): Promise<boolean>;
@@ -156,6 +159,7 @@ export const useApp = create<AppState>((set, get) => ({
   activeTabId: firstTab.id,
   modules: { position: 'right', modules: [] },
   toast: null,
+  guideOpen: false,
   exportOpen: false,
   exportFormat: null,
   libraryOpen: readFlag('taslak.libraryOpen', true),
@@ -423,6 +427,10 @@ export const useApp = create<AppState>((set, get) => ({
     const recent = pushRecent(get().recent, { path, title: fileTitle(path), at: Date.now() });
     set({ recent });
     void saveRecent(recent);
+  },
+
+  setGuideOpen(open) {
+    set({ guideOpen: open });
   },
 
   showToast(message, kind = 'info', opts = {}) {

@@ -52,6 +52,7 @@ export function useConnectorDrag(store: DocStore) {
         const fixed = fixedEnd();
         if (fixed.elementId && opts.mode === 'new') exclude.add(fixed.elementId);
         const doc = store.getState().doc;
+        // shortcut: arrow-no-snap
         const target = ev.altKey ? null : findConnectTarget(doc, p, rf.getZoom(), exclude);
         // Sequence messages stay horizontal: align with the other end when it sits on a lifeline too.
         const other = fixed.elementId ? doc.elements[fixed.elementId] : undefined;

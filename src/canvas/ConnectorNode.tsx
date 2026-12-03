@@ -79,7 +79,7 @@ function LabelEditor({ conn, route, origin, color }: { conn: ConnectorElement; r
   );
 }
 
-/** Handles of a selected connector: both ends (re-attach), inner orthogonal segments (manual route), label slide. */
+/** Handles of a selected connector: both ends (re-attach), inner orthogonal segments (manual route), label slide. shortcut: route-drag, label-slide */
 function ConnectorHandles({ conn, route, origin }: { conn: ConnectorElement; route: Route; origin: Point }) {
   const store = useDocStore();
   const rf = useReactFlow();
@@ -173,6 +173,7 @@ function ConnectorHandles({ conn, route, origin }: { conn: ConnectorElement; rou
             labelDrag.current = false;
             store.endGesture();
           }}
+          // shortcut: arrow-label
           onDoubleClick={(e) => {
             e.stopPropagation();
             store.setSelection([conn.id]);
