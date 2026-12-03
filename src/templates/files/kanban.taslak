@@ -1,0 +1,458 @@
+{
+  "app": "taslak",
+  "schemaVersion": 1,
+  "id": "kanban",
+  "meta": {
+    "title": "Kanban panosu",
+    "category": "card",
+    "mode": "card"
+  },
+  "elements": [
+    {
+      "id": "kanban-1",
+      "type": "shape",
+      "shape": "column",
+      "x": 0,
+      "y": 0,
+      "w": 296,
+      "h": 435,
+      "rotation": 0,
+      "z": 1,
+      "parentId": null,
+      "groupId": null,
+      "locked": false,
+      "text": "Yapılacak",
+      "autoGrow": false,
+      "style": {
+        "color": "gray",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 14,
+        "fontWeight": 700,
+        "align": "left",
+        "valign": "middle",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-2",
+      "type": "shape",
+      "shape": "column",
+      "x": 320,
+      "y": 0,
+      "w": 296,
+      "h": 410,
+      "rotation": 0,
+      "z": 2,
+      "parentId": null,
+      "groupId": null,
+      "locked": false,
+      "text": "Devam ediyor",
+      "autoGrow": false,
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 14,
+        "fontWeight": 700,
+        "align": "left",
+        "valign": "middle",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-3",
+      "type": "shape",
+      "shape": "column",
+      "x": 640,
+      "y": 0,
+      "w": 296,
+      "h": 211,
+      "rotation": 0,
+      "z": 3,
+      "parentId": null,
+      "groupId": null,
+      "locked": false,
+      "text": "İncelemede",
+      "autoGrow": false,
+      "style": {
+        "color": "orange",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 14,
+        "fontWeight": 700,
+        "align": "left",
+        "valign": "middle",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-4",
+      "type": "shape",
+      "shape": "column",
+      "x": 960,
+      "y": 0,
+      "w": 296,
+      "h": 313,
+      "rotation": 0,
+      "z": 4,
+      "parentId": null,
+      "groupId": null,
+      "locked": false,
+      "text": "Tamamlandı",
+      "autoGrow": false,
+      "style": {
+        "color": "green",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 14,
+        "fontWeight": 700,
+        "align": "left",
+        "valign": "middle",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-5",
+      "type": "shape",
+      "shape": "card",
+      "x": 12,
+      "y": 48,
+      "w": 272,
+      "h": 115,
+      "rotation": 0,
+      "z": 5,
+      "parentId": "kanban-1",
+      "groupId": null,
+      "locked": false,
+      "text": "Müvekkil görüşmesini planla",
+      "autoGrow": true,
+      "body": [],
+      "labels": [
+        {
+          "text": "Müvekkil",
+          "color": "blue"
+        }
+      ],
+      "due": "2027-01-18",
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-6",
+      "type": "shape",
+      "shape": "card",
+      "x": 12,
+      "y": 173,
+      "w": 272,
+      "h": 85,
+      "rotation": 0,
+      "z": 6,
+      "parentId": "kanban-1",
+      "groupId": null,
+      "locked": false,
+      "text": "Vekâletnameyi güncelle",
+      "autoGrow": true,
+      "body": [],
+      "labels": [],
+      "assignee": "Deniz Şahin",
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-7",
+      "type": "shape",
+      "shape": "card",
+      "x": 12,
+      "y": 268,
+      "w": 272,
+      "h": 119,
+      "rotation": 0,
+      "z": 7,
+      "parentId": "kanban-1",
+      "groupId": null,
+      "locked": false,
+      "text": "Bilirkişi raporuna itiraz",
+      "autoGrow": true,
+      "body": [],
+      "labels": [
+        {
+          "text": "Acil",
+          "color": "red"
+        }
+      ],
+      "due": "2027-01-14",
+      "stripe": true,
+      "style": {
+        "color": "red",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-8",
+      "type": "shape",
+      "shape": "card",
+      "x": 332,
+      "y": 48,
+      "w": 272,
+      "h": 176,
+      "rotation": 0,
+      "z": 8,
+      "parentId": "kanban-2",
+      "groupId": null,
+      "locked": false,
+      "text": "Kira sözleşmesi revizyonu",
+      "autoGrow": true,
+      "body": [
+        {
+          "type": "todo",
+          "items": [
+            {
+              "checked": true,
+              "content": [
+                {
+                  "text": "Kira artış maddesi"
+                }
+              ]
+            },
+            {
+              "checked": false,
+              "content": [
+                {
+                  "text": "Teminat bedeli"
+                }
+              ]
+            },
+            {
+              "checked": false,
+              "content": [
+                {
+                  "text": "Tahliye taahhüdü"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "labels": [
+        {
+          "text": "Sözleşme",
+          "color": "purple"
+        }
+      ],
+      "assignee": "Can Öztürk",
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-9",
+      "type": "shape",
+      "shape": "card",
+      "x": 332,
+      "y": 234,
+      "w": 272,
+      "h": 128,
+      "rotation": 0,
+      "z": 9,
+      "parentId": "kanban-2",
+      "groupId": null,
+      "locked": false,
+      "text": "KVKK aydınlatma metni",
+      "autoGrow": true,
+      "body": [
+        {
+          "type": "p",
+          "content": [
+            {
+              "text": "Web sitesi ve mobil uygulama için ayrı metin hazırlanacak."
+            }
+          ]
+        }
+      ],
+      "labels": [],
+      "assignee": "Ayşe Yılmaz",
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-a",
+      "type": "shape",
+      "shape": "card",
+      "x": 652,
+      "y": 48,
+      "w": 272,
+      "h": 115,
+      "rotation": 0,
+      "z": 10,
+      "parentId": "kanban-3",
+      "groupId": null,
+      "locked": false,
+      "text": "Hisse devir sözleşmesi",
+      "autoGrow": true,
+      "body": [],
+      "labels": [
+        {
+          "text": "Şirketler",
+          "color": "teal"
+        }
+      ],
+      "due": "2027-01-21",
+      "assignee": "Murat Demir",
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-b",
+      "type": "shape",
+      "shape": "card",
+      "x": 972,
+      "y": 48,
+      "w": 272,
+      "h": 128,
+      "rotation": 0,
+      "z": 11,
+      "parentId": "kanban-4",
+      "groupId": null,
+      "locked": false,
+      "text": "Ticaret sicil tescili",
+      "autoGrow": true,
+      "body": [
+        {
+          "type": "todo",
+          "items": [
+            {
+              "checked": true,
+              "content": [
+                {
+                  "text": "Genel kurul kararı"
+                }
+              ]
+            },
+            {
+              "checked": true,
+              "content": [
+                {
+                  "text": "Sicil başvurusu"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "labels": [],
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    },
+    {
+      "id": "kanban-c",
+      "type": "shape",
+      "shape": "card",
+      "x": 972,
+      "y": 186,
+      "w": 272,
+      "h": 79,
+      "rotation": 0,
+      "z": 12,
+      "parentId": "kanban-4",
+      "groupId": null,
+      "locked": false,
+      "text": "Ön inceleme duruşması",
+      "autoGrow": true,
+      "body": [],
+      "labels": [
+        {
+          "text": "Dava",
+          "color": "orange"
+        }
+      ],
+      "style": {
+        "color": "blue",
+        "fill": "tint",
+        "stroke": "solid",
+        "strokeWidth": 1.5,
+        "font": "inter",
+        "fontSize": 13,
+        "fontWeight": 400,
+        "align": "left",
+        "valign": "top",
+        "textColor": null
+      }
+    }
+  ]
+}

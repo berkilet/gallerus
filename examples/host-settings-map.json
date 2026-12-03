@@ -1,0 +1,5 @@
+{
+  "theme": "appearance.theme",
+  "themeValues": { "DARK": "dark", "LIGHT": "light", "SYSTEM": "system" },
+  "language": "locale"
+}

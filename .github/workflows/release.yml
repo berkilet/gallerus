@@ -1,0 +1,64 @@
+# Builds the portable Windows exe (no installer, no admin rights needed) and publishes it as a GitHub release.
+# Trigger: push a tag like `v0.7.0` (publishes a release), push to a `claude/**` branch (exe as a workflow
+# artifact only), or run it by hand from the Actions tab.
+name: Release (Windows portable)
+
+on:
+  push:
+    tags: ['v*']
+    branches: ['claude/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build portable exe
+        run: npm run tauri build -- --no-bundle
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item src-tauri/target/release/taslak.exe "out/Taslak-$version-portable.exe"
+          Compress-Archive -Path "out/Taslak-$version-portable.exe" -DestinationPath "out/Taslak-$version-portable.zip"
+          Get-ChildItem out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taslak-windows-portable
+          path: out/*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          body: |
+            **Taslak — taşınabilir Windows sürümü (kurulum ve yönetici izni gerekmez)**
+
+            1. `Taslak-…-portable.exe` dosyasını indirin (veya `.zip`'i indirip çıkarın) ve istediğiniz klasöre koyun (ör. Masaüstü veya Belgeler).
+            2. Çift tıklayın. Windows "Bilgisayarınız korundu" uyarısı gösterirse **Ek bilgi → Yine de çalıştır** deyin (uygulama dijital olarak imzalı değil; yönetici izni istemez).
+            3. Ayarlar ve son dosyalar exe'nin yanındaki `Taslak-Data` klasörüne, o klasöre yazılamıyorsa `%APPDATA%\app.taslak.desktop` altına kaydedilir.
+
+            Gereksinim: Windows 10/11 ve Microsoft Edge WebView2 (Windows 11'de ve güncel Windows 10'da hazır gelir).
