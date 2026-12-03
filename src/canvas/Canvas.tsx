@@ -59,6 +59,7 @@ import { ElementNode } from './ElementNode';
 import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './tools';
 import { hit, withKey } from '../shortcuts/registry';
 import { useApp } from '../store/appStore';
+import { copyImage, imageSignature } from '../export/clipboard';
 import { createWf } from '../model/wireframe';
 
 /** Dot spacing: 3 × the 8px grid unit. */
@@ -490,7 +491,12 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         const els = withDescendants(s.doc, sel).map((id) => s.doc.elements[id]).filter((x): x is Element => !!x).sort((a, b) => a.z - b.z);
         if (!els.length) return;
         e.preventDefault();
+        // Elements stay in the app; the system clipboard gets a picture for Word, Outlook, PowerPoint (PANO.md).
         clipboard.copyElements(els);
+        copyImage(s.doc, sel).catch((err) => {
+          console.error(err);
+          useApp.getState().showToast(t('clipboard.failed'), 'error', { ms: 4000 });
+        });
         if (hit(e, 'cut')) deleteElements(store, sel);
         return;
       }
@@ -616,13 +622,28 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       if (isTypingTarget(e.target) || store.getState().editingId || document.querySelector('.popover, .dialog')) return;
       e.preventDefault();
       const text = e.clipboardData?.getData('text/plain') ?? '';
-      if (clipboard.preferSystemText(text)) {
-        const intent = pasteIntent(text);
-        if (intent.kind === 'mermaid') return useApp.getState().openMermaid(text);
-        if (intent.kind === 'chart') return insertCentered([createShape('chart', 0, 0, { chart: intent.chart })], 'Grafik yapıştır');
-        return insertCentered([pastedText(text)], 'Yapıştır');
-      }
-      const { elements: els, offset } = clipboard.readElements(text);
+      const file = [...(e.clipboardData?.items ?? [])].find((it) => it.kind === 'file' && it.type.startsWith('image/'))?.getAsFile() ?? null;
+      const writing = clipboard.isWritingImage();
+      const decide = (image: 'none' | 'own' | 'foreign') => {
+        const source = clipboard.pasteSource({ text, image, writing });
+        if (source === 'text') {
+          const intent = pasteIntent(text);
+          if (intent.kind === 'mermaid') return useApp.getState().openMermaid(text);
+          if (intent.kind === 'chart') return insertCentered([createShape('chart', 0, 0, { chart: intent.chart })], 'Grafik yapıştır');
+          return insertCentered([pastedText(text)], 'Yapıştır');
+        }
+        if (source === 'elements') pasteElements();
+      };
+      if (!file || writing || text.trim()) return decide(file ? 'foreign' : 'none');
+      // Only a picture: ours (from Ctrl+C) means "paste the elements", anyone else's means nothing.
+      void (async () => {
+        const own = await clipboard.ownImageSig();
+        const sig = own ? await imageSignature(file).catch(() => null) : null;
+        decide(clipboard.sameImage(own, sig) ? 'own' : 'foreign');
+      })();
+    };
+    const pasteElements = () => {
+      const { elements: els, offset } = clipboard.readElements();
       if (!els.length) return;
       const copies = cloneElements(els, offset, offset, store.getState().doc);
       addElements(store, copies, 'Yapıştır');

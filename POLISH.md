@@ -49,6 +49,8 @@ Her madde ayrı bir commit'tir. Sırayla ilerle.
 
 ### 2.2 Panoya kopyala
 
+> Güncelleme: `Ctrl+C` davranışı ve komutun adı ("Görsel olarak kopyala") için `PANO.md` geçerlidir.
+
 **Amaç:** Kullanıcı diyagramı dosyaya kaydetmeden, doğrudan Word, Outlook veya PowerPoint'e yapıştırabilmeli. Bu, günlük kullanımda dışa aktarmadan daha sık kullanılacak.
 
 **İstenen davranış:**

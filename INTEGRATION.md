@@ -146,6 +146,7 @@ The frontend reaches these only through `read_data_file` / `write_data_file` / `
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Clipboard fix (PANO.md):** Ctrl+C now writes a picture (through the existing `copy_png_to_clipboard`) instead of element JSON text. No new plugin, command or capability.
 - **Polish phase (arrows):** optional document field `settings` (`junctionDots`, `separateOpposite`; written only when on) — additive, schema version unchanged.
 - **Polish phase:** "Copy to clipboard" adds the backend command `copy_png_to_clipboard` (writes the Windows clipboard directly: `PNG` + `CF_DIBV5`; no new Tauri plugin or capability). Exported PNGs now carry a pHYs density chunk (96 DPI × scale). No host-facing changes.
 - **Name / icon:** product name "Diyagram Oluşturucu" (window title, `productName`), new app icon. Unchanged for hosts: exe `taslak.exe`, `.taslak` files, `Taslak-Data`, identifier `app.taslak.desktop`. Release workflow names the copy `Diyagram-Olusturucu-<version>-portable.exe`.

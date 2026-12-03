@@ -17,6 +17,7 @@ import { AUTOSAVE_MS, clearRecovery, readRecovery, writeRecovery, type Recovered
 import type { TemplateEntry } from '../templates/registry';
 import { createDocument as freshDocument } from '../model/document';
 import type { TaslakDocument } from '../model/types';
+import { copyImage } from '../export/clipboard';
 
 setDefaultNormalizer(normalizeColumns);
 
@@ -443,10 +444,9 @@ export const useApp = create<AppState>((set, get) => ({
     const tab = get().activeTab();
     if (!tab.started) return false;
     const { doc, selection: current } = tab.store.getState();
-    const selection = only ?? current;
     try {
-      const { copyImage } = await import('../export/clipboard');
-      if (!(await copyImage(doc, selection))) {
+      // Started right away (no dynamic import) so the write stays inside the user's click / key press.
+      if (!(await copyImage(doc, only ?? current))) {
         get().showToast(t('clipboard.empty'), 'info', { ms: 1500 });
         return false;
       }
@@ -454,7 +454,7 @@ export const useApp = create<AppState>((set, get) => ({
       return true;
     } catch (e) {
       console.error(e);
-      get().showToast(t('clipboard.failed'), 'error', { ms: 6000, action: { label: t('menu.export'), run: () => get().setExportOpen(true) } });
+      get().showToast(t('clipboard.failed'), 'error', { ms: 4000 });
       return false;
     }
   },

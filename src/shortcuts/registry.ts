@@ -42,7 +42,7 @@ export const SHORTCUTS = [
   { id: 'select-all', category: 'basic', label: 'sc.selectAll', keys: ['Ctrl+A'] },
   { id: 'delete', category: 'basic', label: 'sc.delete', keys: ['Delete', 'Backspace'] },
   { id: 'deselect', category: 'basic', label: 'sc.deselect', keys: ['Esc'] },
-  { id: 'copy', category: 'basic', label: 'sc.copy', keys: ['Ctrl+C'], words: 'kopyala copy' },
+  { id: 'copy', category: 'basic', label: 'sc.copy', keys: ['Ctrl+C'], words: 'kopyala copy word outlook powerpoint görsel' },
   { id: 'cut', category: 'basic', label: 'sc.cut', keys: ['Ctrl+X'] },
   { id: 'paste', category: 'basic', label: 'sc.paste', keys: ['Ctrl+V'], words: 'excel grafik chart' },
   // Drawing
@@ -90,7 +90,7 @@ export const SHORTCUTS = [
   { id: 'close-tab', category: 'file', label: 'sc.closeTab', keys: ['Ctrl+W'] },
   { id: 'next-tab', category: 'file', label: 'sc.nextTab', keys: ['Ctrl+Tab', 'Ctrl+Shift+Tab'] },
   { id: 'export', category: 'file', label: 'menu.export', keys: ['Ctrl+Shift+E'], words: 'png pdf svg jpg' },
-  { id: 'copy-image', category: 'file', label: 'clipboard.copy', keys: ['Ctrl+Shift+C'], words: 'kopyala görsel word outlook' },
+  { id: 'copy-image', category: 'file', label: 'clipboard.copy', keys: ['Ctrl+Shift+C'], words: 'panoya kopyala görsel kopyala word outlook powerpoint' },
   // Wireframe
   { id: 'wf-button', category: 'wireframe', label: 'wf.button', keys: ['B'], tool: 'wf:button', modes: ['wireframe'] },
   { id: 'wf-input', category: 'wireframe', label: 'wf.input', keys: ['I'], tool: 'wf:input', modes: ['wireframe'] },

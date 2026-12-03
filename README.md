@@ -41,7 +41,7 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
 - **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG, with a live preview and the output size/page count. Enter exports, Esc closes; the last settings are remembered.
 - **Arrows that share a path**: when arrows split from a shared trunk or run along the same stretch in opposite directions, selecting one shows a small toggle in its toolbar: "Ayrılma noktalarını göster" (a dot where they split) and "Zıt yönlü okları ayır" (opposite arrows side by side). Both are per document, off by default, and also in the inspector's "Belge" section and the command palette.
-- **Copy to clipboard** (Ctrl+Shift+C, File menu, command palette, export dialog): the selection — or the whole page — as a sharp PNG (2x, white background, 16 px margin) to paste straight into Word, Outlook or PowerPoint. It pastes at its on-screen size. Ctrl+C still copies elements inside the app.
+- **Ctrl+C into Word, Outlook, PowerPoint**: Ctrl+C copies the selection twice — as editable elements inside the app (Ctrl+V in any tab) and as a sharp PNG picture on the system clipboard (2x, white background, 16 px margin, sized like the 100 % view), so Ctrl+V in Word, Outlook, PowerPoint or Teams pastes the drawing. No element data ever reaches the system clipboard. **Görsel olarak kopyala** (File menu, command palette, export dialog, Ctrl+Shift+C) copies only the picture: the selection, or the whole page when nothing is selected.
 
 ## Keyboard shortcuts
 Press **F1** (or the ? icon at the top right) for the searchable shortcut guide inside the app.
@@ -59,7 +59,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | Ctrl+A | Select all |
 | Delete / Backspace | Delete |
 | Esc | Clear selection |
-| Ctrl+C | Copy elements |
+| Ctrl+C | Copy (pastes into Word and Outlook as a picture) |
 | Ctrl+X | Cut |
 | Ctrl+V | Paste (an Excel table becomes a chart) |
 
@@ -122,7 +122,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | Ctrl+W | Close tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next, previous tab |
 | Ctrl+Shift+E | Export |
-| Ctrl+Shift+C | Copy to clipboard |
+| Ctrl+Shift+C | Copy as image |
 
 ### Wireframe
 | Keys | Action |

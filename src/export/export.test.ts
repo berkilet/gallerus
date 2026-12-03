@@ -51,6 +51,15 @@ describe('SVG export', () => {
   });
 });
 
+describe('raster input', () => {
+  it('fonts are added to the built SVG without rendering it again', async () => {
+    const { injectFontCss } = await import('./svg');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect/></svg>';
+    expect(injectFontCss(svg, '')).toBe(svg);
+    expect(injectFontCss(svg, '@font-face{}')).toBe('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><defs><style>@font-face{}</style></defs><rect/></svg>');
+  });
+});
+
 describe('PDF export', () => {
   it('embeds fonts and keeps Turkish text extractable', async () => {
     const bytes = (await renderPdf(acceptanceDocument(), { ...opts, page: 'fit', orientation: 'landscape' }))!;
