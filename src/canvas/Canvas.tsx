@@ -29,6 +29,7 @@ import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
 import { CardEditor } from './CardEditor';
 import { EmptyHint } from './EmptyHint';
+import { FIT_PAD, openingView } from './openingView';
 import { computeSnap } from './guides';
 import { useInteraction } from './interaction';
 import { ARROW_SIDE } from './TextEditor';
@@ -71,7 +72,8 @@ export function fitDocument(rf: ReturnType<typeof useReactFlow>, store: DocStore
   const b = unionRects(Object.values(doc.elements).map((e) => boundsOf(e, doc)));
   if (!b) return void rf.setViewport({ x: 0, y: 0, zoom: 1 }, { duration });
   // Leave room for the tool rail (left) and the zoom bar (bottom).
-  void rf.fitBounds({ x: b.x, y: b.y, width: b.w, height: b.h }, { padding: { top: '40px', right: '40px', bottom: '80px', left: '88px' }, duration });
+  const px = (n: number) => `${n}px` as const;
+  void rf.fitBounds({ x: b.x, y: b.y, width: b.w, height: b.h }, { padding: { top: px(FIT_PAD.top), right: px(FIT_PAD.right), bottom: px(FIT_PAD.bottom), left: px(FIT_PAD.left) }, duration });
 }
 
 function ZoomControls({ store }: { store: DocStore }) {
@@ -80,6 +82,7 @@ function ZoomControls({ store }: { store: DocStore }) {
   const { zoom } = useViewport();
   const canUndo = useStore(store, (s) => s.past.length > 0);
   const canRedo = useStore(store, (s) => s.future.length > 0);
+  const fitHint = useStore(useInteraction, (s) => s.fitHint);
   const anim = { duration: 150 };
   return (
     <div className="zoom-controls">
@@ -97,7 +100,13 @@ function ZoomControls({ store }: { store: DocStore }) {
       <button className="icon-btn" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={() => zoomIn(anim)}>
         <Plus size={14} />
       </button>
-      <button className="icon-btn" aria-label={t('zoom.fit')} title={withKey(t('zoom.fit'), 'fit')} onClick={() => fitDocument(rf, store)}>
+      <button
+        key={fitHint ?? 0}
+        className={`icon-btn${fitHint ? ' is-hinting' : ''}`}
+        aria-label={t('zoom.fit')}
+        title={withKey(t('zoom.fit'), 'fit')}
+        onClick={() => fitDocument(rf, store)}
+      >
         <Maximize size={14} />
       </button>
     </div>
@@ -302,16 +311,22 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     useInteraction.getState().set({ guides: [], gaps: [], dropTarget: null });
   }, [store]);
 
-  // Opening a document shows all of it (never zoomed in beyond 100%).
+  // Opening a document: fit when readable (80–100 %), else 80 % at the start of the flow (POLISH 2.6).
   useEffect(() => {
-    if (!Object.keys(store.getState().doc.elements).length) return;
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
     const id = requestAnimationFrame(() => {
-      fitDocument(rf, store, 0);
-      requestAnimationFrame(() => {
-        if (rf.getZoom() > 1) void rf.zoomTo(1);
-      });
+      const el = wrapper.current;
+      const v = el && openingView(store.getState().doc, { w: el.clientWidth, h: el.clientHeight });
+      if (!v) return;
+      void rf.setViewport({ x: v.x, y: v.y, zoom: v.zoom });
+      // Part of it is off screen: the "fit" button glows once.
+      useInteraction.getState().set({ fitHint: v.clamped ? Date.now() : null });
+      if (v.clamped) hintTimer = setTimeout(() => useInteraction.getState().set({ fitHint: null }), 1200);
     });
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(hintTimer);
+    };
   }, [store, rf]);
 
   // Keep newly added / edited elements on screen (only visible nodes are rendered).

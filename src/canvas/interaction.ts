@@ -41,6 +41,8 @@ interface InteractionState {
   insertItem: ((itemId: string, client: { x: number; y: number } | null) => void) | null;
   /** Fits the whole document into view (registered by the canvas). */
   fitAll: (() => void) | null;
+  /** Set when a document opened clamped at the readable zoom: the fit button glows once (timestamp). */
+  fitHint: number | null;
   /** Adds ready-made elements centred in the view as one undo step and selects them (registered by the canvas). */
   insertElements: ((els: Element[], label: string) => void) | null;
   set(patch: Partial<Omit<InteractionState, 'set' | 'markFresh'>>): void;
@@ -59,6 +61,7 @@ export const useInteraction = create<InteractionState>((set, get) => ({
   reveal: null,
   insertItem: null,
   fitAll: null,
+  fitHint: null,
   insertElements: null,
   set: (patch) => set(patch),
   markFresh(ids) {

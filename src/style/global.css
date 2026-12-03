@@ -631,3 +631,16 @@ button:disabled:hover { background: transparent; }
 .empty-hint__keys { display: flex; align-items: center; gap: 4px; font-size: var(--tk-font-size-sm); }
 .empty-hint__keys .keycap { color: var(--tk-text-muted); background: transparent; }
 .empty-hint__dot { margin: 0 6px; }
+
+/* ---- Fit button: one gentle glow when a document opens partly off screen (POLISH 2.6) ---- */
+.zoom-controls .icon-btn.is-hinting { position: relative; }
+.zoom-controls .icon-btn.is-hinting::after {
+  content: ''; position: absolute; inset: -2px; border-radius: var(--tk-radius-md);
+  box-shadow: 0 0 0 3px var(--tk-accent-soft), inset 0 0 0 1px var(--tk-accent);
+  opacity: 0; pointer-events: none; animation: fit-hint 600ms var(--tk-motion-ease) 400ms 1;
+}
+@keyframes fit-hint {
+  0% { opacity: 0; transform: scale(0.9); }
+  40% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 0; transform: scale(1); }
+}
