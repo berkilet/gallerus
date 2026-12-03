@@ -60,6 +60,7 @@ import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './t
 import { hit, withKey } from '../shortcuts/registry';
 import { useApp } from '../store/appStore';
 import { copyImage, imageSignature } from '../export/clipboard';
+import { cardIds, setPriority } from '../store/cardCommands';
 import { createWf } from '../model/wireframe';
 
 /** Dot spacing: 3 × the 8px grid unit. */
@@ -176,7 +177,8 @@ function createForTool(tool: Tool, x: number, y: number): Element | null {
   if (tool === 'text') return createText(x, y);
   if (tool.startsWith('wf:')) return createWf(tool.slice(3) as WfComponent, x, y);
   if (tool === 'card') {
-    const c = createShape('card', x, y, { text: '' });
+    // Plain card (KART.md 3.1): title only; the title is selected so typing replaces it.
+    const c = createShape('card', x, y);
     fitTextHeight(c);
     return c;
   }
@@ -413,7 +415,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       addElements(store, [el]);
       if (isBox(el) && !isContainer(el)) reparentMoved(store, [el.id]);
       if (edit) {
-        setEditIntent({ type: 'end' });
+        setEditIntent({ type: el.type === 'shape' && el.shape === 'card' && el.text ? 'selectAll' : 'end' });
         startEditing(el.id);
       } else {
         store.endGesture();
@@ -439,7 +441,8 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const target = e.target as HTMLElement;
       if (!target.classList.contains('react-flow__pane')) return;
       const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      createAt(createShape('roundRect', p.x, p.y, { style: modeStyle() as ElementStyle }), true);
+      // Card mode makes a plain card; elsewhere a rounded box.
+      createAt(useApp.getState().mode === 'card' ? createForTool('card', p.x, p.y)! : createShape('roundRect', p.x, p.y, { style: modeStyle() as ElementStyle }), true);
     },
     [rf, createAt],
   );
@@ -555,6 +558,15 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       if (hit(e, 'fit')) {
         e.preventDefault();
         return fitDocument(rf, store);
+      }
+      // Card priority: 1 low, 2 medium, 3 high, 0 none (KART.md 3.6) — before "typing starts editing".
+      const prio = hit(e, 'prio-low') ? 'low' : hit(e, 'prio-medium') ? 'medium' : hit(e, 'prio-high') ? 'high' : hit(e, 'prio-none') ? null : undefined;
+      if (prio !== undefined && !useInteraction.getState().picker) {
+        const cards = cardIds(s.doc, sel);
+        if (cards.length) {
+          e.preventDefault();
+          return setPriority(store, cards, prio);
+        }
       }
       // Typing with one element selected edits its text directly (takes precedence over tool letters).
       if (sel.length === 1 && e.key.length === 1 && e.key !== ' ') {

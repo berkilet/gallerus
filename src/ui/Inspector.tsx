@@ -6,7 +6,9 @@ import { useStore } from 'zustand';
 import { t, type MessageKey } from '../i18n';
 import { runAutoLayout, type LayoutDirection } from '../layout/autoLayout';
 import { FONT_SIZES, isContainer, STROKE_WIDTHS } from '../model/defaults';
-import type { Cap, ConnectorElement, Element, ElementStyle, FragmentOperator, Routing, ShapeElement, WfState } from '../model/types';
+import type { Cap, ConnectorElement, Element, ElementStyle, FragmentOperator, Priority, Routing, ShapeElement, WfState } from '../model/types';
+import { labelColor, PRIORITIES } from '../shapes/cardFields';
+import { removeLabel, setDue, setPriority, updateLabel } from '../store/cardCommands';
 import { WF_ICONS } from '../model/wireframe';
 import { HUES, type FillStyle } from '../style/palette';
 import { roles } from '../style/resolve';
@@ -358,32 +360,39 @@ function CardSection({ store, el }: { store: DocStore; el: ShapeElement }) {
         {labels.map((l, i) => (
           <li key={i}>
             <GestureText store={store} label={t('card.labels')} value={l.text} onChange={(v) => set((c) => (c.labels![i]!.text = v), 'Etiket')} />
-            <select className="text-input insp-color" value={l.color} aria-label={t('insp.color')} style={{ background: roles(l.color, theme).fill }} onChange={(e) => set((c) => (c.labels![i]!.color = e.target.value as typeof l.color), 'Etiket')}>
+            <select className="text-input insp-color" value={l.color} aria-label={t('insp.color')} style={{ background: roles(l.color, theme).fill }} onChange={(e) => updateLabel(store, el.id, i, { color: e.target.value as typeof l.color })}>
               {HUES.map((h) => (
                 <option key={h} value={h}>
                   {t(`hue.${h}` as MessageKey)}
                 </option>
               ))}
             </select>
-            <button className="icon-btn" title={t('card.removeLabel')} aria-label={t('card.removeLabel')} onClick={() => set((c) => c.labels!.splice(i, 1), 'Etiket')}>
+            <button className="icon-btn" title={t('card.removeLabel')} aria-label={t('card.removeLabel')} onClick={() => removeLabel(store, el.id, i)}>
               <X size={13} />
             </button>
           </li>
         ))}
       </ul>
-      <button className="btn btn--small" onClick={() => set((c) => (c.labels = [...(c.labels ?? []), { text: t('card.newLabel'), color: HUES[(labels.length * 3 + 1) % HUES.length]! }]), 'Etiket')}>
+      <button className="btn btn--small" onClick={() => set((c) => (c.labels = [...(c.labels ?? []), { text: t('card.newLabel'), color: labelColor(store.getState().doc, `${t('card.newLabel')} ${labels.length + 1}`) }]), 'Etiket')}>
         <Plus size={13} /> {t('card.addLabel')}
       </button>
       <div className="insp-grid">
         <label className="insp-num">
           <span>{t('card.due')}</span>
-          <input type="date" className="text-input" value={el.due ?? ''} onChange={(e) => set((c) => (c.due = e.target.value || undefined), 'Tarih')} onKeyDown={(e) => e.stopPropagation()} />
+          <input type="date" className="text-input" value={el.due ?? ''} onChange={(e) => setDue(store, [el.id], e.target.value || null)} onKeyDown={(e) => e.stopPropagation()} />
         </label>
       </div>
       <label className="insp-label">{t('card.assignee')}</label>
       <GestureText store={store} label={t('card.assignee')} value={el.assignee ?? ''} onChange={(v) => set((c) => (c.assignee = v || undefined), 'Kişi')} />
+      <label className="insp-label">{t('card.priority')}</label>
+      <Seg<Priority | 'none'>
+        label={t('card.priority')}
+        value={el.priority ?? 'none'}
+        onChange={(p) => setPriority(store, [el.id], p === 'none' ? null : p)}
+        options={[{ v: 'none', l: t('prio.none') }, ...PRIORITIES.map((p) => ({ v: p, l: t(`prio.${p}` as MessageKey) }))]}
+      />
       <label className="insp-check">
-        <input type="checkbox" checked={!!el.stripe} onChange={(e) => set((c) => (c.stripe = e.target.checked), 'Şerit')} />
+        <input type="checkbox" checked={!!el.stripe || !!el.priority} disabled={!!el.priority} onChange={(e) => set((c) => (c.stripe = e.target.checked), 'Şerit')} />
         {t('card.stripe')}
       </label>
     </Section>

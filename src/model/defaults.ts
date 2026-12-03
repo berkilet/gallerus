@@ -91,7 +91,7 @@ const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   wfPhone: { color: 'blue', fontSize: 12 },
   wfTablet: { color: 'blue', fontSize: 12 },
   wf: { color: 'blue', align: 'left', fontSize: 14 },
-  card: { color: 'blue', align: 'left', valign: 'top', fontSize: 13 },
+  card: { color: 'gray', align: 'left', valign: 'top', fontSize: 13 },
   column: { color: 'gray', align: 'left', fontSize: 14, fontWeight: 700 },
   cylinder: { color: 'teal' },
   chart: { color: 'blue', fill: 'transparent', fontSize: 14, fontWeight: 700 },

@@ -101,6 +101,11 @@ export const SHORTCUTS = [
   { id: 'column', category: 'card', label: 'card.column', keys: ['S'], tool: 'column', modes: ['card'], words: 'kanban sütun' },
   { id: 'card-editor', category: 'card', label: 'sc.cardEditor', keys: [], gesture: 'sc.g.dblclick', modes: ['card'] },
   { id: 'checklist', category: 'card', label: 'sc.checklist', keys: [], gesture: 'sc.g.click', modes: ['card'] },
+  { id: 'prio-high', category: 'card', label: 'sc.prioHigh', keys: ['3'], modes: ['card'], words: 'öncelik yüksek acil priority' },
+  { id: 'prio-medium', category: 'card', label: 'sc.prioMedium', keys: ['2'], modes: ['card'], words: 'öncelik orta priority' },
+  { id: 'prio-low', category: 'card', label: 'sc.prioLow', keys: ['1'], modes: ['card'], words: 'öncelik düşük priority' },
+  { id: 'prio-none', category: 'card', label: 'sc.prioNone', keys: ['0'], modes: ['card'], words: 'öncelik yok kaldır priority' },
+  { id: 'card-field', category: 'card', label: 'sc.cardField', keys: [], gesture: 'sc.g.click', modes: ['card'], words: 'etiket tarih kişi bayrak öncelik' },
 ] as const satisfies readonly Shortcut[];
 
 export type ShortcutId = (typeof SHORTCUTS)[number]['id'];

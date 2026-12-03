@@ -12,6 +12,7 @@ import { normalizeColumns } from '../store/columns';
 import { layoutMindTree } from '../store/mindmap';
 import { planLayout, type LayoutDirection } from '../layout/autoLayout';
 import type { Hue } from '../style/palette';
+import { priorityFromLegacy } from '../shapes/cardFields';
 
 type Style = Partial<ElementStyle>;
 type Loose<T> = Omit<Partial<T>, 'style' | 'start' | 'end'> & { style?: Style; start?: Partial<ConnectorElement['start']>; end?: Partial<ConnectorElement['end']> };
@@ -57,7 +58,8 @@ export class Builder {
   }
 
   card(parent: ShapeElement | null, title: string, patch: Loose<ShapeElement> & { body?: RichDoc } = {}): ShapeElement {
-    const el = createShape('card', 0, 0, { ...(patch as Partial<ShapeElement>), text: title, parentId: parent?.id ?? null });
+    // Template cards use the priority field instead of an "Acil" label or a hand-made red strip (KART.md 3.6).
+    const el = priorityFromLegacy(createShape('card', 0, 0, { ...(patch as Partial<ShapeElement>), text: title, parentId: parent?.id ?? null }));
     el.x = parent ? parent.x + 12 : (patch.x ?? 0);
     el.y = parent ? parent.y + 10000 + this.seq : (patch.y ?? 0);
     fitTextHeight(el);

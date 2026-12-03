@@ -41,6 +41,7 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
 - **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG, with a live preview and the output size/page count. Enter exports, Esc closes; the last settings are remembered.
 - **Arrows that share a path**: when arrows split from a shared trunk or run along the same stretch in opposite directions, selecting one shows a small toggle in its toolbar: "Ayrılma noktalarını göster" (a dot where they split) and "Zıt yönlü okları ayır" (opposite arrows side by side). Both are per document, off by default, and also in the inspector's "Belge" section and the command palette.
+- **Cards**: a new card is just a title. Select it and click its label, date, flag or avatar to change it, or use the faint "Etiket / Tarih / Kişi / Öncelik" buttons below it for what is missing (also in the card toolbar, for several cards at once). Keys **1 / 2 / 3** set low / medium / high priority, **0** removes it; the priority colours the card's top strip and flag.
 - **Ctrl+C into Word, Outlook, PowerPoint**: Ctrl+C copies the selection twice — as editable elements inside the app (Ctrl+V in any tab) and as a sharp PNG picture on the system clipboard (2x, white background, 16 px margin, sized like the 100 % view), so Ctrl+V in Word, Outlook, PowerPoint or Teams pastes the drawing. No element data ever reaches the system clipboard. **Görsel olarak kopyala** (File menu, command palette, export dialog, Ctrl+Shift+C) copies only the picture: the selection, or the whole page when nothing is selected.
 
 ## Keyboard shortcuts
@@ -139,6 +140,11 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | S | Column |
 | double-click | Open the card editor |
 | click | Tick a checklist box |
+| 3 | Card priority: high |
+| 2 | Card priority: medium |
+| 1 | Card priority: low |
+| 0 | Remove card priority |
+| click | Edit a card’s label, date, person or flag |
 <!-- shortcuts:end -->
 
 ## Architecture (summary)

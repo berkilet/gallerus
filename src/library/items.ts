@@ -156,20 +156,13 @@ export const LIBRARY: LibraryItem[] = [
   wf('wfFeedback', 'tooltip', 'wf.tooltip', 'tooltip ipucu'),
 
   // Cards (SPEC 4.3)
-  { id: 'card-plain', category: 'cards', label: 'card.plain', keywords: 'kart card görev task', create: card({ text: 'Yeni görev' }) },
+  { id: 'card-plain', category: 'cards', label: 'card.plain', keywords: 'kart card görev task', create: card({}) },
   {
     id: 'card-checklist',
     category: 'cards',
     label: 'card.checklist',
     keywords: 'kart checklist yapılacaklar todo liste',
     create: card({ text: 'Hazırlık', body: todo([['Belgeleri topla', true], ['Taslağı gözden geçir', false], ['Onaya gönder', false]]) }),
-  },
-  {
-    id: 'card-labels',
-    category: 'cards',
-    label: 'card.labeled',
-    keywords: 'kart etiket label öncelik tarih kişi',
-    create: card({ text: 'Müşteri görüşmesi', labels: [{ text: 'Öncelikli', color: 'red' }, { text: 'Satış', color: 'blue' }], due: '2025-03-14', assignee: 'Ayşe Yılmaz', stripe: true, style: { color: 'red' } as ShapeElement['style'] }),
   },
   { id: 'card-note', category: 'cards', label: 'shape.sticky', keywords: 'not yapışkan sticky', create: shape('sticky') },
   { id: 'board-column', category: 'board', label: 'card.column', keywords: 'sütun kolon column liste kanban', create: (at) => [createShape('column', at.x, at.y, { text: 'Sütun' })] },
