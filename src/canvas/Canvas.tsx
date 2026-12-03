@@ -28,6 +28,7 @@ import { findLibraryItem } from '../library/items';
 import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
 import { CardEditor } from './CardEditor';
+import { EmptyHint } from './EmptyHint';
 import { computeSnap } from './guides';
 import { useInteraction } from './interaction';
 import { ARROW_SIDE } from './TextEditor';
@@ -721,6 +722,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       <ToolRail />
       {!dragging && <ContextToolbar />}
       <QuickShapePicker />
+      <EmptyHint />
       <CardEditor store={store} />
     </div>
   );

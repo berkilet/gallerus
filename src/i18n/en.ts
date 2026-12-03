@@ -426,4 +426,10 @@ export const en: Record<MessageKey, string> = {
   "sc.routeDrag": "Route an arrow by hand (drag a middle segment)",
   "sc.labelSlide": "Slide an arrow label along the line",
   "sc.containerDrop": "Drop into a swimlane or frame to put it inside",
+  "hint.diagram": "Double-click to start, or drag a shape from the left",
+  "hint.wireframe": "Start by dragging a frame from the left",
+  "hint.card": "Add a card with C, a column with S",
+  "hint.search": "search",
+  "hint.shortcuts": "shortcuts",
+  "clipboard.empty": "Nothing to copy",
 };

@@ -425,6 +425,12 @@ export const tr = {
   "sc.routeDrag": "Okun ara parçasıyla elle yönlendir",
   "sc.labelSlide": "Ok etiketini çizgi boyunca kaydır",
   "sc.containerDrop": "Kulvara ya da çerçeveye bırakınca içine alınır",
+  "hint.diagram": "Çift tıklayarak başlayın ya da soldan bir şekil sürükleyin",
+  "hint.wireframe": "Soldan bir çerçeve sürükleyerek başlayın",
+  "hint.card": "C ile kart, S ile sütun ekleyin",
+  "hint.search": "ara",
+  "hint.shortcuts": "kısayollar",
+  "clipboard.empty": "Kopyalanacak bir şey yok",
 } as const;
 
 export type MessageKey = keyof typeof tr;

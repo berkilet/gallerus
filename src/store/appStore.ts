@@ -447,7 +447,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const { copyImage } = await import('../export/clipboard');
       if (!(await copyImage(doc, selection))) {
-        get().showToast(t('export.empty'), 'error');
+        get().showToast(t('clipboard.empty'), 'info', { ms: 1500 });
         return false;
       }
       get().showToast(t('clipboard.done'), 'info', { ms: 1500, icon: 'check' });
