@@ -178,3 +178,19 @@ Her madde ayrı bir commit'tir. Sırayla ilerle.
 - `DECISIONS.md`'ye "Cila fazı" başlığı ekle; her kararı mevcut formatta yaz (karar — neden).
 - README: kısayol tablosu (tek kayıttan), panoya kopyalama, kısayol rehberi.
 - `INTEGRATION.md` yalnızca değişen bir şey varsa güncellenir (ör. yeni bir Tauri eklentisi).
+
+## Ek: Windows'ta panoya kopyalama manuel kontrol listesi (2.2)
+
+Exe üzerinde, "Basit akış şeması" şablonuyla:
+
+- [ ] Hiçbir şey seçili değilken `Ctrl+Shift+C` → "Panoya kopyalandı" bildirimi (yaklaşık 1,5 sn, onay işaretiyle).
+- [ ] Word'de boş belgeye `Ctrl+V`: tüm sayfa, beyaz arka planla ve 16 px kenar boşluğuyla geliyor; metinler keskin, Türkçe karakterler (ş, ğ, ı, İ, ö, ü, ç) doğru.
+- [ ] Word'de görsele sağ tık → Boyut: genişlik, uygulamada %100 zoom'daki ekran genişliğiyle aynı (iki kat büyük değil). Örn. 400 px genişliğindeki çıktı ≈ 10,6 cm.
+- [ ] Tek bir şekil + bağlı olmayan şekil seçiliyken `Ctrl+Shift+C` → Word'e yalnızca seçili şekiller ve aralarındaki oklar geliyor.
+- [ ] Outlook'ta yeni e-posta gövdesine `Ctrl+V`: görsel geliyor, boyutu Word'deki ile aynı.
+- [ ] PowerPoint'te boş slayta `Ctrl+V`: görsel geliyor, keskin, boyutu doğru.
+- [ ] Paint'e `Ctrl+V`: görsel geliyor (Paint piksel boyutunu gösterir; bu beklenen davranış).
+- [ ] Dosya menüsü → "Panoya kopyala" ve komut paleti ("panoya", "kopyala görsel") aynı sonucu veriyor.
+- [ ] Dışa aktarma penceresi → "Panoya kopyala": seçilen kapsamı (Tüm sayfa / Yalnızca seçim) kopyalıyor, pencere kapanıyor.
+- [ ] `Ctrl+C` / `Ctrl+V` uygulama içinde şekil kopyalamaya devam ediyor (pano görseli bundan etkilenmiyor).
+- [ ] PNG dışa aktarımı (2x) Word'e "Ekle → Resim" ile eklendiğinde boyutu panodan yapıştırılanla aynı.

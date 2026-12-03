@@ -1,6 +1,7 @@
 /** SVG → PNG/JPG via an <img> drawn on a scaled canvas (SPEC 9). Browser only. */
 import { backgroundColor, buildSvg, fontFaceCss, type SvgExportOptions } from './svg';
 import type { TaslakDocument } from '../model/types';
+import { dpiForScale, withPhys } from './png';
 
 export type RasterFormat = 'png' | 'jpg';
 
@@ -44,7 +45,9 @@ export async function renderRaster(doc: TaslakDocument, opts: RasterOptions): Pr
       canvas.toBlob(res, opts.format === 'jpg' ? 'image/jpeg' : 'image/png', opts.format === 'jpg' ? JPG_QUALITY : undefined),
     );
     if (!blob) throw new Error('Canvas encoding failed');
-    return new Uint8Array(await blob.arrayBuffer());
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    // Density matching the scale: a 2x image opens/pastes at its on-screen size, just sharper.
+    return opts.format === 'png' ? withPhys(bytes, dpiForScale(opts.scale)) : bytes;
   } finally {
     URL.revokeObjectURL(url);
   }

@@ -1,4 +1,4 @@
-import { Moon, PanelLeft, PanelRight, Sun } from 'lucide-react';
+import { Check, Moon, PanelLeft, PanelRight, Sun } from 'lucide-react';
 import { useEffect } from 'react';
 import { Canvas } from '../canvas/Canvas';
 import { t } from '../i18n';
@@ -35,6 +35,7 @@ function useAppShortcuts() {
       if (k === 'n') return run(s.newTab);
       if (k === 'w') return run(() => s.closeTab(s.activeTabId));
       if (k === 'e' && e.shiftKey) return run(() => s.setExportOpen(true));
+      if (k === 'c' && e.shiftKey && !document.querySelector('.dialog')) return run(() => s.copyImage());
       if (k === 'l' && e.shiftKey) return run(() => autoLayoutActive());
       if (e.key === 'Tab') {
         const i = s.tabs.findIndex((x) => x.id === s.activeTabId);
@@ -104,7 +105,19 @@ export function App() {
         )}
         {s.toast && (
           <div className={`toast${s.toast.kind === 'error' ? ' toast--error' : ''}`} role="status" key={s.toast.id}>
-            {s.toast.message}
+            {s.toast.icon === 'check' && <Check size={14} className="toast__icon" aria-hidden />}
+            <span>{s.toast.message}</span>
+            {s.toast.action && (
+              <button
+                className="toast__action"
+                onClick={() => {
+                  s.toast?.action?.run();
+                  useApp.setState({ toast: null });
+                }}
+              >
+                {s.toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </main>

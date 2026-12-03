@@ -2,6 +2,7 @@
 //! host-settings access and the WebView2 check. All app logic lives in the web frontend.
 
 mod cli;
+mod clipboard;
 mod datafiles;
 mod modules;
 mod paths;
@@ -72,6 +73,14 @@ fn write_binary_file(path: String, base64: String) -> Result<(), String> {
     use base64::Engine as _;
     let bytes = base64::engine::general_purpose::STANDARD.decode(base64).map_err(|e| e.to_string())?;
     write_atomic(Path::new(&path), &bytes)
+}
+
+/// Puts a PNG (sent as base64) on the system clipboard with the given pixel density.
+#[tauri::command]
+fn copy_png_to_clipboard(base64: String, dpi: u32) -> Result<(), String> {
+    use base64::Engine as _;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(base64).map_err(|e| e.to_string())?;
+    clipboard::write_png(&bytes, dpi)
 }
 
 /// Reads an app-owned file in the data folder (recent list, user template, recovery); None if absent.
@@ -167,6 +176,7 @@ pub fn run() {
             write_app_settings,
             write_text_file,
             write_binary_file,
+            copy_png_to_clipboard,
             read_data_file,
             write_data_file,
             delete_data_file,

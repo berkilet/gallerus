@@ -86,6 +86,13 @@ button { font: inherit; color: inherit; }
   background: var(--tk-surface); border: 1px solid var(--tk-border); color: var(--tk-text);
   box-shadow: 0 4px 16px var(--tk-shadow); animation: toast-in var(--tk-motion-normal) var(--tk-motion-ease);
 }
+.toast { display: flex; align-items: center; gap: 8px; }
+.toast__icon { color: var(--tk-accent); flex: none; }
+.toast__action {
+  margin-left: 4px; padding: 4px 8px; min-height: 28px; border: 0; border-radius: var(--tk-radius-md);
+  background: transparent; color: var(--tk-accent); font: inherit; font-weight: 500; cursor: pointer;
+}
+.toast__action:hover { background: var(--tk-accent-soft); }
 .toast--error { border-color: var(--tk-danger); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 

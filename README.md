@@ -40,6 +40,7 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Icons**: the library's "İkonlar" section and search (Turkish or English words: "terazi", "sözleşme", "building").
 - **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
 - **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG.
+- **Copy to clipboard** (Ctrl+Shift+C, File menu, command palette, export dialog): the selection — or the whole page — as a sharp PNG (2x, white background, 16 px margin) to paste straight into Word, Outlook or PowerPoint. It pastes at its on-screen size. Ctrl+C still copies elements inside the app.
 
 ## Keyboard shortcuts
 | Key | Action |
@@ -75,7 +76,8 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 | Ctrl + wheel | Zoom |
 | Shift + 1 | Fit all |
 | Ctrl+N / O / S / Shift+S / W | New tab / open / save / save as / close tab |
-| Ctrl+Shift+E | Export (PNG, JPG, PDF) |
+| Ctrl+Shift+E | Export (PNG, JPG, PDF, SVG) |
+| Ctrl+Shift+C | Copy selection (or page) to the clipboard as an image |
 | Ctrl+Tab | Next tab |
 | Ctrl+K | Command palette: commands, elements, templates (e.g. "karar", "swimlane", "PDF olarak dışa aktar") |
 | File › Şablon olarak kaydet | Save the document as a user template (start screen › Şablonlarım) |

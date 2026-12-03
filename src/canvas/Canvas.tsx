@@ -431,7 +431,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       if (e.key === 'Alt') setAltDown(e.type === 'keydown');
       if (e.type !== 'keydown' || isTypingTarget(e.target) || e.defaultPrevented) return;
       // While a popover/menu/dialog is open, Escape and typing belong to it.
-      if (document.querySelector('.popover, .dialog')) return;
+      if (document.querySelector('.popover, .dialog, .palette')) return;
       const s = store.getState();
       const sel = s.selection;
       const mod = e.ctrlKey || e.metaKey;
@@ -466,7 +466,8 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         if (st && sel.length) updateStyle(store, sel, st, 'Stil yapıştır');
         return;
       }
-      if (mod && (k === 'c' || k === 'x')) {
+      // Ctrl+Shift+C is "copy as image" (app level).
+      if (mod && (k === 'c' || k === 'x') && !e.shiftKey) {
         const els = withDescendants(s.doc, sel).map((id) => s.doc.elements[id]).filter((x): x is Element => !!x).sort((a, b) => a.z - b.z);
         if (!els.length) return;
         e.preventDefault();

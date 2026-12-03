@@ -187,6 +187,18 @@ export function ExportDialog() {
           </div>
           <div className="dialog__foot">
             <Dialog.Close className="btn">{L('export.cancel')}</Dialog.Close>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const ok = await useApp.getState().copyImage(scope === 'selection' ? tab.store.getState().selection : []);
+                setBusy(false);
+                if (ok) setOpen(false);
+              }}
+            >
+              {L('clipboard.copy')}
+            </button>
             <button className="btn btn--primary" onClick={run} disabled={busy}>
               {L('export.run')}
             </button>

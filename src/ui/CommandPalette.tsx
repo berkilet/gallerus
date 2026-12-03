@@ -51,6 +51,7 @@ function commands(): PaletteItem[] {
     cmd('export-svg', t('palette.exportSvg'), () => s.setExportOpen(true, 'svg'), undefined, 'export dışa aktar svg vektör'),
     cmd('from-text', t('menu.fromText'), () => s.openMermaid(), undefined, 'mermaid metin text kod diyagram akış flowchart'),
     cmd('export', t('menu.export'), () => s.setExportOpen(true), 'Ctrl+Shift+E', 'export'),
+    cmd('copy-image', t('clipboard.copy'), () => void s.copyImage(), 'Ctrl+Shift+C', 'panoya kopyala kopyala görsel resim clipboard copy image word yapıştır'),
     cmd('new', t('menu.new'), s.newTab, 'Ctrl+N', 'new yeni sekme belge'),
     cmd('open', t('menu.open'), () => void s.openWithDialog(), 'Ctrl+O', 'open dosya'),
     cmd('save', t('menu.save'), () => void s.save(), 'Ctrl+S', 'save'),
