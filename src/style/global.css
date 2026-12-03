@@ -159,12 +159,18 @@ button:disabled:hover { background: transparent; }
 
 /* ---- Contextual toolbar ---- */
 .ctx-toolbar {
-  position: absolute; z-index: 8; transform: translateX(-50%);
+  position: absolute; left: 0; top: 0; z-index: 8;
   display: flex; align-items: center; gap: 2px; padding: 4px; white-space: nowrap;
   background: var(--tk-surface); border: 1px solid var(--tk-border); border-radius: var(--tk-radius-lg);
   box-shadow: 0 4px 14px var(--tk-shadow); animation: pop-in var(--tk-motion-normal) var(--tk-motion-ease);
+  transition: opacity 150ms var(--tk-motion-ease);
 }
-@keyframes pop-in { from { opacity: 0; transform: translate(-50%, 4px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* Measured once off-screen before it is placed. */
+.ctx-toolbar.is-measuring { visibility: hidden; animation: none; }
+.ctx-toolbar.is-moving { transition: transform 120ms var(--tk-motion-ease), opacity 150ms var(--tk-motion-ease); }
+.ctx-toolbar.is-receded, .ctx-toolbar.is-hidden { opacity: 0; pointer-events: none; }
+.ctx-toolbar.is-hidden { transition: none; }
+@keyframes pop-in { from { opacity: 0; } to { opacity: 1; } }
 .ctx-btn {
   display: inline-flex; align-items: center; gap: 3px; height: 30px; min-width: 30px; padding: 0 7px;
   border: 0; border-radius: var(--tk-radius-md); background: transparent; color: var(--tk-text); cursor: pointer; font-weight: 500;
@@ -546,3 +552,8 @@ button:disabled:hover { background: transparent; }
 .icon-picker__search { margin: 0 0 10px; }
 .icon-picker__list { height: min(360px, 50vh); overflow: auto; }
 .lib-more { display: block; margin: 0 12px 10px; }
+
+/* Reduced motion: every transition and animation becomes an instant change. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
