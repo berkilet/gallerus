@@ -564,3 +564,19 @@ button:disabled:hover { background: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- Export dialog preview (POLISH 2.3) ---- */
+.dialog--export { width: min(600px, calc(100vw - 32px)); }
+.export-figure { margin: 0 0 16px; }
+.export-preview {
+  height: 200px; border-radius: var(--tk-radius-lg); background: var(--tk-canvas-bg);
+  border: 1px solid var(--tk-border); overflow: hidden;
+}
+.export-preview__svg { display: block; width: 100%; height: 100%; }
+.export-preview__box { stroke: var(--tk-border-strong); stroke-width: 1; }
+.export-preview__page { fill: #FFFFFF; stroke: var(--tk-border-strong); stroke-width: 1; }
+.export-figure__info {
+  display: flex; justify-content: center; gap: 12px; margin-top: 8px;
+  color: var(--tk-text-muted); font-size: var(--tk-font-size-sm); font-variant-numeric: tabular-nums;
+}
+.btn:focus-visible { outline: 2px solid var(--tk-accent); outline-offset: 2px; }
