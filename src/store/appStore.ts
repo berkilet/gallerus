@@ -32,7 +32,16 @@ export interface Tab {
   started: boolean;
 }
 
-interface ToastState {
+interface ToastOptions {
+  /** How long it stays (ms); default 4000. */
+  ms?: number;
+  /** Small leading check mark for quiet confirmations. */
+  icon?: 'check';
+  /** One follow-up action, e.g. "Dışa aktar…" after a failed copy. */
+  action?: { label: string; run: () => void };
+}
+
+interface ToastState extends ToastOptions {
   id: number;
   message: string;
   kind: 'info' | 'error';
@@ -58,6 +67,8 @@ interface AppState {
   recovery: RecoveryData | null;
   templateDialogOpen: boolean;
   paletteOpen: boolean;
+  /** Keyboard shortcut guide (F1). */
+  guideOpen: boolean;
   /** Text of the "diagram from text" dialog; null when closed. */
   mermaidText: string | null;
   /** Chart element whose data editor is open. */
@@ -92,7 +103,10 @@ interface AppState {
   activateTab(id: string): void;
   setExportOpen(open: boolean, format?: 'png' | 'jpg' | 'pdf' | 'svg'): void;
   launchModule(m: ModuleEntry): Promise<void>;
-  showToast(message: string, kind?: 'info' | 'error'): void;
+  setGuideOpen(open: boolean): void;
+  showToast(message: string, kind?: 'info' | 'error', opts?: ToastOptions): void;
+  /** Copies the selection (or the whole page) to the system clipboard as a PNG. */
+  copyImage(selection?: string[]): Promise<boolean>;
   rememberFile(path: string): void;
 }
 
@@ -145,6 +159,7 @@ export const useApp = create<AppState>((set, get) => ({
   activeTabId: firstTab.id,
   modules: { position: 'right', modules: [] },
   toast: null,
+  guideOpen: false,
   exportOpen: false,
   exportFormat: null,
   libraryOpen: readFlag('taslak.libraryOpen', true),
@@ -414,10 +429,34 @@ export const useApp = create<AppState>((set, get) => ({
     void saveRecent(recent);
   },
 
-  showToast(message, kind = 'info') {
+  setGuideOpen(open) {
+    set({ guideOpen: open });
+  },
+
+  showToast(message, kind = 'info', opts = {}) {
     clearTimeout(toastTimer);
-    set({ toast: { id: Date.now(), message, kind } });
-    toastTimer = setTimeout(() => set({ toast: null }), 4000);
+    set({ toast: { id: Date.now(), message, kind, ...opts } });
+    toastTimer = setTimeout(() => set({ toast: null }), opts.ms ?? 4000);
+  },
+
+  async copyImage(only) {
+    const tab = get().activeTab();
+    if (!tab.started) return false;
+    const { doc, selection: current } = tab.store.getState();
+    const selection = only ?? current;
+    try {
+      const { copyImage } = await import('../export/clipboard');
+      if (!(await copyImage(doc, selection))) {
+        get().showToast(t('clipboard.empty'), 'info', { ms: 1500 });
+        return false;
+      }
+      get().showToast(t('clipboard.done'), 'info', { ms: 1500, icon: 'check' });
+      return true;
+    } catch (e) {
+      console.error(e);
+      get().showToast(t('clipboard.failed'), 'error', { ms: 6000, action: { label: t('menu.export'), run: () => get().setExportOpen(true) } });
+      return false;
+    }
   },
 }));
 

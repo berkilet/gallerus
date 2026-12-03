@@ -1,13 +1,15 @@
 import { safeFileName } from '../model/fileName';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { backend } from '../host/platform';
 import { t, type MessageKey } from '../i18n';
 import { framePages, frameIds } from '../export/pages';
 import { renderPdfPages, type Orientation, type PageSize } from '../export/pdf';
 import { renderRaster } from '../export/raster';
-import { renderSvgFile, type ExportBackground } from '../export/svg';
+import { backgroundColor, contentBounds, exportTheme, exportBox, exportElements, renderSvgFile, type ExportBackground } from '../export/svg';
+import { exportInfo } from '../export/info';
+import { ExportPreview } from './ExportPreview';
 import { useApp } from '../store/appStore';
 import { loadIcons } from '../icons/registry';
 
@@ -40,11 +42,23 @@ function load(): Settings {
   }
 }
 
+/** Radio group: one tab stop, arrow keys move the choice (WAI-ARIA radio pattern). */
 function Seg<T extends string | number>({ value, options, onChange, label }: { value: T; options: { v: T; l: string }[]; onChange: (v: T) => void; label: string }) {
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const i = Math.max(0, options.findIndex((o) => o.v === value));
+    const next = options[(i + d + options.length) % options.length]!;
+    onChange(next.v);
+    const buttons = e.currentTarget.querySelectorAll('button');
+    (buttons[options.indexOf(next)] as HTMLButtonElement | undefined)?.focus();
+  };
+  const active = options.some((o) => o.v === value) ? value : options[0]?.v;
   return (
-    <div className="segmented segmented--small" role="radiogroup" aria-label={label}>
+    <div className="segmented segmented--small" role="radiogroup" aria-label={label} onKeyDown={onKey}>
       {options.map((o) => (
-        <button key={String(o.v)} role="radio" aria-checked={value === o.v} onClick={() => onChange(o.v)}>
+        <button key={String(o.v)} role="radio" aria-checked={value === o.v} tabIndex={o.v === active ? 0 : -1} onClick={() => onChange(o.v)}>
           {o.l}
         </button>
       ))}
@@ -71,15 +85,35 @@ export function ExportDialog() {
   // "One page per frame" is a PDF choice; other formats fall back to the whole page.
   const scope: Scope = s.scope === 'frames' && (s.format !== 'pdf' || !frameCount) ? 'page' : s.scope === 'selection' && !hasSelection ? 'page' : s.scope;
   const bgValid = s.format !== 'jpg' || s.bg !== 'transparent';
+  const bgChoice: BgChoice = s.format === 'jpg' && s.bg === 'transparent' ? 'white' : s.bg;
+  const background: ExportBackground = bgChoice === 'custom' ? (s.customBg as ExportBackground) : bgChoice;
+  const appTheme = useApp((x) => x.theme);
+  const theme = exportTheme(background, appTheme);
+  const primary = useRef<HTMLButtonElement>(null);
+
+  // Preview + info: the first page of what will be exported (selection, whole page or first frame).
+  const pages = useMemo(() => (open && scope === 'frames' ? framePages(curDoc).map((p) => p.ids) : null), [open, scope, curDoc]);
+  const previewIds = useMemo(
+    () => (scope === 'selection' ? [...new Set(curSel.flatMap((id) => frameIds(curDoc, id)))] : pages ? pages[0] : undefined),
+    [scope, curSel, curDoc, pages],
+  );
+  // Bounds route every connector: computed after the dialog has painted, once per content.
+  const [bounds, setBounds] = useState<ReturnType<typeof contentBounds>>(null);
+  useEffect(() => {
+    if (!open) return setBounds(null);
+    const timer = setTimeout(() => setBounds(contentBounds(exportElements(curDoc, previewIds), curDoc)));
+    return () => clearTimeout(timer);
+  }, [open, curDoc, previewIds]);
+  const box = bounds ? exportBox(bounds, s.margin) : null;
+  const pageCount = pages ? pages.length : 1;
+  const info = exportInfo({ format: s.format, size: box, scale: s.scale, page: s.page, orientation: s.orientation, pages: pageCount });
 
   const run = async () => {
     const app = useApp.getState();
     const { doc, selection } = tab.store.getState();
     // A selected container brings its contents along.
     const ids = scope === 'selection' ? [...new Set(selection.flatMap((id) => frameIds(doc, id)))] : undefined;
-    const bgChoice: BgChoice = s.format === 'jpg' && s.bg === 'transparent' ? 'white' : s.bg;
-    const background: ExportBackground = bgChoice === 'custom' ? (s.customBg as ExportBackground) : bgChoice;
-    const base = { theme: app.theme, ids, margin: s.margin, background, grid: s.grid };
+    const base = { theme, ids, margin: s.margin, background, grid: s.grid };
     setBusy(true);
     try {
       localStorage.setItem(KEY, JSON.stringify(s));
@@ -110,13 +144,43 @@ export function ExportDialog() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog" aria-describedby={undefined}>
+        <Dialog.Content
+          className="dialog dialog--export"
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            primary.current?.focus();
+          }}
+          onKeyDown={(e) => {
+            // Enter exports from anywhere except the other buttons and the colour field.
+            const el = e.target as HTMLElement;
+            if (e.key !== 'Enter' || el.closest('.dialog__foot, .dialog__head') || el instanceof HTMLInputElement) return;
+            e.preventDefault();
+            if (!busy) void run();
+          }}
+        >
           <div className="dialog__head">
             <Dialog.Title className="dialog__title">{L('export.title')}</Dialog.Title>
             <Dialog.Close className="icon-btn" aria-label={L('export.cancel')}>
               <X size={16} />
             </Dialog.Close>
           </div>
+          <figure className="export-figure">
+            <ExportPreview
+              doc={curDoc}
+              ids={previewIds}
+              bounds={bounds}
+              theme={theme}
+              margin={s.margin}
+              background={backgroundColor(background, theme)}
+              grid={s.grid}
+              pdf={s.format === 'pdf' ? { page: s.page, orientation: s.orientation } : null}
+            />
+            <figcaption className="export-figure__info">
+              {pages && pages.length > 1 && <span>1 / {pages.length}</span>}
+              <span>{info}</span>
+            </figcaption>
+          </figure>
           <div className="form">
             <label>{L('export.format')}</label>
             <Seg label={L('export.format')} value={s.format} onChange={(format) => up({ format })} options={[{ v: 'png', l: 'PNG' }, { v: 'jpg', l: 'JPG' }, { v: 'pdf', l: 'PDF' }, { v: 'svg', l: 'SVG' }]} />
@@ -187,7 +251,19 @@ export function ExportDialog() {
           </div>
           <div className="dialog__foot">
             <Dialog.Close className="btn">{L('export.cancel')}</Dialog.Close>
-            <button className="btn btn--primary" onClick={run} disabled={busy}>
+            <button
+              className="btn"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                const ok = await useApp.getState().copyImage(scope === 'selection' ? tab.store.getState().selection : []);
+                setBusy(false);
+                if (ok) setOpen(false);
+              }}
+            >
+              {L('clipboard.copy')}
+            </button>
+            <button ref={primary} className="btn btn--primary" onClick={run} disabled={busy}>
               {L('export.run')}
             </button>
           </div>

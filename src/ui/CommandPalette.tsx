@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { keyText } from '../shortcuts/registry';
 import { Command, FileText, LayoutTemplate, Shapes } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useInteraction } from '../canvas/interaction';
@@ -8,6 +9,9 @@ import { useApp, type Mode } from '../store/appStore';
 import { builtinTemplates, type TemplateEntry } from '../templates/registry';
 import { listUserTemplates } from '../templates/userTemplates';
 import { autoLayoutActive } from './Inspector';
+import { overlapSituations } from '../connectors/overlap';
+import { toggleDocSetting } from '../store/commands';
+import type { DocumentSettings } from '../model/types';
 import { matches, score } from './search';
 
 type Group = 'commands' | 'elements' | 'templates';
@@ -44,27 +48,36 @@ function commands(): PaletteItem[] {
   };
   const cmd = (id: string, label: string, run: () => void, hint?: string, keywords?: string): PaletteItem => ({ id: `cmd:${id}`, group: 'commands', label, run, hint, keywords });
   const modes: Mode[] = ['diagram', 'wireframe', 'card'];
+  // Document settings: only when the document has the situation, or the setting is on (so it can be turned off).
+  const doc = store().getState().doc;
+  const has = overlapSituations(doc);
+  const setting = (key: keyof DocumentSettings, label: string, show: boolean, keywords: string) =>
+    show || doc.settings?.[key] ? [cmd(key, label, () => toggleDocSetting(store(), key, label), doc.settings?.[key] ? t('palette.on') : undefined, keywords)] : [];
   return [
     cmd('export-pdf', t('palette.exportPdf'), () => s.setExportOpen(true, 'pdf'), undefined, 'export dışa aktar pdf yazdır'),
     cmd('export-png', t('palette.exportPng'), () => s.setExportOpen(true, 'png'), undefined, 'export dışa aktar png resim görsel'),
     cmd('export-jpg', t('palette.exportJpg'), () => s.setExportOpen(true, 'jpg'), undefined, 'export dışa aktar jpg jpeg resim'),
     cmd('export-svg', t('palette.exportSvg'), () => s.setExportOpen(true, 'svg'), undefined, 'export dışa aktar svg vektör'),
     cmd('from-text', t('menu.fromText'), () => s.openMermaid(), undefined, 'mermaid metin text kod diyagram akış flowchart'),
-    cmd('export', t('menu.export'), () => s.setExportOpen(true), 'Ctrl+Shift+E', 'export'),
-    cmd('new', t('menu.new'), s.newTab, 'Ctrl+N', 'new yeni sekme belge'),
-    cmd('open', t('menu.open'), () => void s.openWithDialog(), 'Ctrl+O', 'open dosya'),
-    cmd('save', t('menu.save'), () => void s.save(), 'Ctrl+S', 'save'),
-    cmd('save-as', t('menu.saveAs'), () => void s.save(true), 'Ctrl+Shift+S', 'save as'),
+    cmd('shortcuts', t('help.shortcuts'), () => s.setGuideOpen(true), keyText('shortcuts'), '/yardım yardım kısayollar kısayol klavye tuşlar help shortcuts keyboard keys f1'),
+    cmd('export', t('menu.export'), () => s.setExportOpen(true), keyText('export'), 'export'),
+    cmd('copy-image', t('clipboard.copy'), () => void s.copyImage(), keyText('copy-image'), 'panoya kopyala kopyala görsel resim clipboard copy image word yapıştır'),
+    cmd('new', t('menu.new'), s.newTab, keyText('new'), 'new yeni sekme belge'),
+    cmd('open', t('menu.open'), () => void s.openWithDialog(), keyText('open'), 'open dosya'),
+    cmd('save', t('menu.save'), () => void s.save(), keyText('save'), 'save'),
+    cmd('save-as', t('menu.saveAs'), () => void s.save(true), keyText('save-as'), 'save as'),
     cmd('save-template', t('menu.saveTemplate'), () => s.setTemplateDialogOpen(true), undefined, 'template şablon'),
     cmd('start', t('menu.start'), s.showStart, undefined, 'start galeri gallery şablon'),
-    cmd('layout', t('layout.run'), onCanvas(() => void autoLayoutActive()), 'Ctrl+Shift+L', 'auto layout yerleşim hizala düzen'),
-    cmd('fit', t('zoom.fit'), onCanvas(() => useInteraction.getState().fitAll?.()), 'Shift+1', 'fit zoom sığdır yakınlaştır'),
-    cmd('undo', t('edit.undo'), () => store().undo(), 'Ctrl+Z', 'undo'),
-    cmd('redo', t('edit.redo'), () => store().redo(), 'Ctrl+Shift+Z', 'redo'),
+    cmd('layout', t('layout.run'), onCanvas(() => void autoLayoutActive()), keyText('auto-layout'), 'auto layout yerleşim hizala düzen'),
+    cmd('fit', t('zoom.fit'), onCanvas(() => useInteraction.getState().fitAll?.()), keyText('fit'), 'fit zoom sığdır yakınlaştır'),
+    cmd('undo', t('edit.undo'), () => store().undo(), keyText('undo'), 'undo'),
+    cmd('redo', t('edit.redo'), () => store().redo(), keyText('redo'), 'redo'),
     cmd('theme', t('theme.toggle'), s.toggleTheme, undefined, 'theme dark light koyu açık tema'),
     cmd('library', t('panel.library'), () => s.togglePanel('library'), undefined, 'library panel'),
     cmd('inspector', t('panel.inspector'), () => s.togglePanel('inspector'), undefined, 'inspector panel özellikler'),
     ...modes.map((m) => cmd(`mode-${m}`, t('palette.mode', { mode: t(`mode.${m}` as MessageKey) }), () => s.setMode(m), undefined, 'mode')),
+    ...setting('junctionDots', t('doc.junctions'), has.junctions, 'ayrılma nokta ok ortak yol junction dot split'),
+    ...setting('separateOpposite', t('doc.separate'), has.opposite, 'zıt ters yön ok ayır paralel opposite arrows separate'),
   ];
 }
 

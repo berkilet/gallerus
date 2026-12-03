@@ -5,12 +5,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sortedElements } from '../model/document';
 import { unionRects } from '../model/geometry';
-import { boundsOf, computeRoute } from '../connectors/route';
+import { boundsOf } from '../connectors/route';
+import { drawnRoute, junctionDots } from '../connectors/overlap';
 import { ConnectorSvg } from '../connectors/ConnectorSvg';
 import type { Element, Rect, TaslakDocument } from '../model/types';
 import { ElementSvg } from '../shapes/ElementSvg';
 import type { ThemeName } from '../style/palette';
 import { tokens } from '../style/tokens';
+import { luminance } from '../style/color';
 import { FONT_FAMILIES, effectiveWeight, hasItalic, type FontKey, type FontWeight } from '../text/fonts';
 import { loadFont, toBase64 } from './fontData';
 
@@ -69,6 +71,16 @@ export function backgroundColor(bg: ExportBackground, theme: ThemeName): string 
   return bg;
 }
 
+/**
+ * Element colours for an export: they follow the background, not the app theme, so a dark-theme user
+ * exporting on white (or transparent, usually pasted on white) gets readable light-palette colours.
+ */
+export function exportTheme(bg: ExportBackground, appTheme: ThemeName): ThemeName {
+  if (bg === 'theme') return appTheme;
+  const c = backgroundColor(bg, appTheme);
+  return c && luminance(c) < 0.18 ? 'dark' : 'light';
+}
+
 export interface UsedFont {
   font: FontKey;
   weight: FontWeight;
@@ -105,30 +117,39 @@ function GridDots({ box, color }: { box: Rect; color: string }) {
   return <g>{dots}</g>;
 }
 
+function renderElement(doc: TaslakDocument, el: Element, theme: ThemeName) {
+  return el.type === 'connector' ? (
+    <ConnectorSvg key={el.id} conn={el} route={drawnRoute(el, doc)} dots={junctionDots(el, doc)} theme={theme} />
+  ) : (
+    <g key={el.id} transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}>
+      <ElementSvg el={el} theme={theme} childCount={el.type === 'shape' && el.shape === 'column' ? countChildren(doc, el.id) : undefined} />
+    </g>
+  );
+}
+
+/** Markup of some elements (no <svg> root) — lets the export preview render a large page in slices. */
+export function elementsMarkup(doc: TaslakDocument, els: Element[], theme: ThemeName): string {
+  return renderToStaticMarkup(<>{els.map((el) => renderElement(doc, el, theme))}</>);
+}
+
+/** The exported area (content bounds + margin + bleed) in document units, without rendering anything. */
+export function exportBox(bounds: Rect, margin: number): Rect {
+  const m = margin + BLEED;
+  return { x: Math.floor(bounds.x - m), y: Math.floor(bounds.y - m), w: Math.ceil(bounds.w + 2 * m), h: Math.ceil(bounds.h + 2 * m) };
+}
+
 /** Builds the SVG. `fontCss` (optional) is injected as a <style> block — used by the raster path. */
 export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = ''): SvgExport | null {
   const els = exportElements(doc, opts.ids);
   const b = contentBounds(els, doc);
   if (!b) return null;
-  const m = opts.margin + BLEED;
-  const box: Rect = { x: Math.floor(b.x - m), y: Math.floor(b.y - m), w: Math.ceil(b.w + 2 * m), h: Math.ceil(b.h + 2 * m) };
+  const box = exportBox(b, opts.margin);
   const bg = backgroundColor(opts.background, opts.theme);
   const body = renderToStaticMarkup(
     <>
       {bg && <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={bg} />}
       {opts.grid && <GridDots box={box} color={tokens[opts.theme].canvasDot} />}
-      {els.map((el) =>
-        el.type === 'connector' ? (
-          <ConnectorSvg key={el.id} conn={el} route={computeRoute(el, doc)} theme={opts.theme} />
-        ) : (
-        <g
-          key={el.id}
-          transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}
-        >
-          <ElementSvg el={el} theme={opts.theme} childCount={el.type === 'shape' && el.shape === 'column' ? countChildren(doc, el.id) : undefined} />
-        </g>
-        ),
-      )}
+      {els.map((el) => renderElement(doc, el, opts.theme))}
     </>,
   );
   const style = fontCss ? `<defs><style>${fontCss}</style></defs>` : '';

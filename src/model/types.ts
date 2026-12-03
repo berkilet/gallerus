@@ -256,11 +256,20 @@ export interface DocumentMeta {
   mode?: 'diagram' | 'wireframe' | 'card';
 }
 
+/** Document-wide drawing settings; every field optional and off by default. */
+export interface DocumentSettings {
+  /** Dots where arrows that shared a stretch of path split up. */
+  junctionDots?: boolean;
+  /** Arrows running along the same stretch in opposite directions are drawn side by side. */
+  separateOpposite?: boolean;
+}
+
 export interface TaslakDocument {
   schemaVersion: typeof SCHEMA_VERSION;
   id: string;
   elements: Record<string, Element>;
   meta?: DocumentMeta;
+  settings?: DocumentSettings;
 }
 
 export interface Rect {

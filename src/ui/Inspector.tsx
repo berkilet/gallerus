@@ -11,7 +11,8 @@ import { WF_ICONS } from '../model/wireframe';
 import { HUES, type FillStyle } from '../style/palette';
 import { roles } from '../style/resolve';
 import { useApp } from '../store/appStore';
-import { bringToFront, deleteElements, fitTextHeight, sendToBack, setRect, setText, updateConnector, updateStyle } from '../store/commands';
+import { bringToFront, deleteElements, fitTextHeight, sendToBack, setRect, setText, toggleDocSetting, updateConnector, updateStyle } from '../store/commands';
+import { overlapSituations } from '../connectors/overlap';
 import { addLane, moveLane, removeLane, renameLane } from '../store/containers';
 import type { DocStore } from '../store/docStore';
 import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
@@ -493,6 +494,27 @@ function LayoutSection() {
   );
 }
 
+/** Document-wide settings, listed only when the document has the situation they address (or they are on). */
+function DocumentSection({ store }: { store: DocStore }) {
+  const doc = useStore(store, (s) => s.doc);
+  const has = overlapSituations(doc);
+  const items = [
+    { key: 'junctionDots' as const, label: t('doc.junctions'), show: has.junctions },
+    { key: 'separateOpposite' as const, label: t('doc.separate'), show: has.opposite },
+  ].filter((it) => it.show || doc.settings?.[it.key]);
+  if (!items.length) return null;
+  return (
+    <Section title={t('insp.document')}>
+      {items.map((it) => (
+        <label key={it.key} className="insp-check">
+          <input type="checkbox" checked={!!doc.settings?.[it.key]} onChange={() => toggleDocSetting(store, it.key, it.label)} />
+          {it.label}
+        </label>
+      ))}
+    </Section>
+  );
+}
+
 /** Right-hand inspector with all detailed settings (SPEC 6.4). */
 export function Inspector() {
   const tab = useApp((s) => s.activeTab());
@@ -570,6 +592,7 @@ export function Inspector() {
             )}
           </Section>
         )}
+        {els.length === 0 && <DocumentSection store={store} />}
         <LayoutSection />
       </div>
     </aside>

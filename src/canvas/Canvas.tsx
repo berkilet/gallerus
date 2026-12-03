@@ -28,6 +28,8 @@ import { findLibraryItem } from '../library/items';
 import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
 import { CardEditor } from './CardEditor';
+import { EmptyHint } from './EmptyHint';
+import { FIT_PAD, openingView } from './openingView';
 import { computeSnap } from './guides';
 import { useInteraction } from './interaction';
 import { ARROW_SIDE } from './TextEditor';
@@ -55,6 +57,7 @@ import { pastedText, pasteIntent } from './paste';
 import { DocStoreContext } from './docContext';
 import { ElementNode } from './ElementNode';
 import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './tools';
+import { hit, withKey } from '../shortcuts/registry';
 import { useApp } from '../store/appStore';
 import { createWf } from '../model/wireframe';
 
@@ -69,7 +72,8 @@ export function fitDocument(rf: ReturnType<typeof useReactFlow>, store: DocStore
   const b = unionRects(Object.values(doc.elements).map((e) => boundsOf(e, doc)));
   if (!b) return void rf.setViewport({ x: 0, y: 0, zoom: 1 }, { duration });
   // Leave room for the tool rail (left) and the zoom bar (bottom).
-  void rf.fitBounds({ x: b.x, y: b.y, width: b.w, height: b.h }, { padding: { top: '40px', right: '40px', bottom: '80px', left: '88px' }, duration });
+  const px = (n: number) => `${n}px` as const;
+  void rf.fitBounds({ x: b.x, y: b.y, width: b.w, height: b.h }, { padding: { top: px(FIT_PAD.top), right: px(FIT_PAD.right), bottom: px(FIT_PAD.bottom), left: px(FIT_PAD.left) }, duration });
 }
 
 function ZoomControls({ store }: { store: DocStore }) {
@@ -78,13 +82,14 @@ function ZoomControls({ store }: { store: DocStore }) {
   const { zoom } = useViewport();
   const canUndo = useStore(store, (s) => s.past.length > 0);
   const canRedo = useStore(store, (s) => s.future.length > 0);
+  const fitHint = useStore(useInteraction, (s) => s.fitHint);
   const anim = { duration: 150 };
   return (
     <div className="zoom-controls">
-      <button className="icon-btn" aria-label={t('edit.undo')} title={`${t('edit.undo')} (Ctrl+Z)`} disabled={!canUndo} onClick={() => store.undo()}>
+      <button className="icon-btn" aria-label={t('edit.undo')} title={withKey(t('edit.undo'), 'undo')} disabled={!canUndo} onClick={() => store.undo()}>
         <Undo2 size={14} />
       </button>
-      <button className="icon-btn" aria-label={t('edit.redo')} title={`${t('edit.redo')} (Ctrl+Shift+Z)`} disabled={!canRedo} onClick={() => store.redo()}>
+      <button className="icon-btn" aria-label={t('edit.redo')} title={withKey(t('edit.redo'), 'redo')} disabled={!canRedo} onClick={() => store.redo()}>
         <Redo2 size={14} />
       </button>
       <span className="zoom-controls__sep" />
@@ -95,7 +100,13 @@ function ZoomControls({ store }: { store: DocStore }) {
       <button className="icon-btn" aria-label={t('zoom.in')} title={t('zoom.in')} onClick={() => zoomIn(anim)}>
         <Plus size={14} />
       </button>
-      <button className="icon-btn" aria-label={t('zoom.fit')} title={`${t('zoom.fit')} (Shift+1)`} onClick={() => fitDocument(rf, store)}>
+      <button
+        key={fitHint ?? 0}
+        className={`icon-btn${fitHint ? ' is-hinting' : ''}`}
+        aria-label={t('zoom.fit')}
+        title={withKey(t('zoom.fit'), 'fit')}
+        onClick={() => fitDocument(rf, store)}
+      >
         <Maximize size={14} />
       </button>
     </div>
@@ -284,6 +295,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const ids = Object.keys(positions);
       let dropTarget: string | null = null;
       if (ids.length === 1 && isBox(d.elements[ids[0]!]) && !isContainer(d.elements[ids[0]!])) {
+        // shortcut: container-drop
         const c = containerAt(d, { x: m.x + snap.dx + m.w / 2, y: m.y + snap.dy + m.h / 2 }, new Set(ids));
         dropTarget = c?.id ?? null;
       }
@@ -299,16 +311,22 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     useInteraction.getState().set({ guides: [], gaps: [], dropTarget: null });
   }, [store]);
 
-  // Opening a document shows all of it (never zoomed in beyond 100%).
+  // Opening a document: fit when readable (80–100 %), else 80 % at the start of the flow (POLISH 2.6).
   useEffect(() => {
-    if (!Object.keys(store.getState().doc.elements).length) return;
+    let hintTimer: ReturnType<typeof setTimeout> | undefined;
     const id = requestAnimationFrame(() => {
-      fitDocument(rf, store, 0);
-      requestAnimationFrame(() => {
-        if (rf.getZoom() > 1) void rf.zoomTo(1);
-      });
+      const el = wrapper.current;
+      const v = el && openingView(store.getState().doc, { w: el.clientWidth, h: el.clientHeight });
+      if (!v) return;
+      void rf.setViewport({ x: v.x, y: v.y, zoom: v.zoom });
+      // Part of it is off screen: the "fit" button glows once.
+      useInteraction.getState().set({ fitHint: v.clamped ? Date.now() : null });
+      if (v.clamped) hintTimer = setTimeout(() => useInteraction.getState().set({ fitHint: null }), 1200);
     });
-    return () => cancelAnimationFrame(id);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(hintTimer);
+    };
   }, [store, rf]);
 
   // Keep newly added / edited elements on screen (only visible nodes are rendered).
@@ -414,7 +432,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
     [tool, rf, setTool, createAt],
   );
 
-  // Double-click on empty canvas → rounded box in typing mode (SPEC 6.4).
+  // Double-click on empty canvas → rounded box in typing mode (SPEC 6.4). shortcut: dblclick-new
   const onDoubleClick = useCallback(
     (e: ReactMouseEvent) => {
       const target = e.target as HTMLElement;
@@ -428,10 +446,11 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   // ---- Keyboard ----
   useEffect(() => {
     const onKey = async (e: KeyboardEvent) => {
+      // shortcut: no-grid (and arrow-no-snap while dragging an arrow end)
       if (e.key === 'Alt') setAltDown(e.type === 'keydown');
       if (e.type !== 'keydown' || isTypingTarget(e.target) || e.defaultPrevented) return;
       // While a popover/menu/dialog is open, Escape and typing belong to it.
-      if (document.querySelector('.popover, .dialog')) return;
+      if (document.querySelector('.popover, .dialog, .palette')) return;
       const s = store.getState();
       const sel = s.selection;
       const mod = e.ctrlKey || e.metaKey;
@@ -442,67 +461,68 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       }
       const k = e.key.toLowerCase();
 
-      if (mod && !e.altKey && k === 'z') {
+      if (hit(e, 'undo')) {
         e.preventDefault();
-        return e.shiftKey ? store.redo() : store.undo();
+        return store.undo();
       }
-      if (mod && k === 'y') {
+      if (hit(e, 'redo')) {
         e.preventDefault();
         return store.redo();
       }
-      if (mod && k === 'a') {
+      if (hit(e, 'select-all')) {
         e.preventDefault();
         return store.setSelection(Object.keys(s.doc.elements));
       }
-      if (mod && e.altKey && k === 'c') {
+      if (hit(e, 'copy-style')) {
         e.preventDefault();
         const el = s.doc.elements[sel[0] ?? ''];
         if (el) clipboard.copyStyle(el.style);
         return;
       }
-      if (mod && e.altKey && k === 'v') {
+      if (hit(e, 'paste-style')) {
         e.preventDefault();
         const st = clipboard.readStyle();
         if (st && sel.length) updateStyle(store, sel, st, 'Stil yapıştır');
         return;
       }
-      if (mod && (k === 'c' || k === 'x')) {
+      // Ctrl+Shift+C is "copy as image" (app level).
+      if (hit(e, 'copy') || hit(e, 'cut')) {
         const els = withDescendants(s.doc, sel).map((id) => s.doc.elements[id]).filter((x): x is Element => !!x).sort((a, b) => a.z - b.z);
         if (!els.length) return;
         e.preventDefault();
         clipboard.copyElements(els);
-        if (k === 'x') deleteElements(store, sel);
+        if (hit(e, 'cut')) deleteElements(store, sel);
         return;
       }
       // Ctrl+V is handled by the native paste event below (no clipboard permission needed).
-      if (mod && k === 'v') return;
-      if (mod && ARROW_SIDE[e.key] && sel.length === 1) {
+      if (hit(e, 'paste')) return;
+      if (hit(e, 'quick-add') && sel.length === 1) {
         e.preventDefault();
         const id = quickAdd(store, sel[0]!, ARROW_SIDE[e.key]!);
         if (id) useInteraction.getState().markFresh([id]);
         return;
       }
-      if (mod && k === 'd') {
+      if (hit(e, 'duplicate')) {
         e.preventDefault();
         if (sel.length) duplicate(store, sel);
         return;
       }
-      if (mod && (e.key === ']' || e.key === '[')) {
+      if (hit(e, 'front') || hit(e, 'back')) {
         e.preventDefault();
-        return e.key === ']' ? bringToFront(store, sel) : sendToBack(store, sel);
+        return hit(e, 'front') ? bringToFront(store, sel) : sendToBack(store, sel);
       }
       if (mod || e.altKey) return;
 
-      if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (hit(e, 'delete')) {
         e.preventDefault();
         return deleteElements(store, sel);
       }
-      if (e.key === 'Escape') {
+      if (hit(e, 'deselect')) {
         if (useInteraction.getState().picker) return;
         setTool('select');
         return store.setSelection([]);
       }
-      if (e.key.startsWith('Arrow') && sel.length) {
+      if (hit(e, 'nudge') && sel.length) {
         e.preventDefault();
         const d = e.shiftKey ? GRID : 1;
         const dx = e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0;
@@ -511,9 +531,9 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       }
       // Mind map: Tab = child, Enter = sibling (SPEC 4.1).
       const single = sel.length === 1 ? s.doc.elements[sel[0]!] : undefined;
-      if (isMindNode(single) && (e.key === 'Tab' || e.key === 'Enter') && !e.shiftKey) {
+      if (isMindNode(single) && (hit(e, 'mind-child') || hit(e, 'mind-sibling'))) {
         e.preventDefault();
-        const id = addMindNode(store, single.id, e.key === 'Tab' || single.shape === 'mindRoot' ? 'child' : 'sibling');
+        const id = addMindNode(store, single.id, hit(e, 'mind-child') || single.shape === 'mindRoot' ? 'child' : 'sibling');
         if (id) {
           useInteraction.getState().markFresh([id]);
           setEditIntent({ type: 'end' });
@@ -521,12 +541,12 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         }
         return;
       }
-      if (e.key === 'Enter' && sel.length === 1) {
+      if (hit(e, 'edit-text') && sel.length === 1) {
         e.preventDefault();
         setEditIntent({ type: 'selectAll' });
         return startEditing(sel[0]!);
       }
-      if (e.shiftKey && (e.code === 'Digit1' || e.key === '!')) {
+      if (hit(e, 'fit')) {
         e.preventDefault();
         return fitDocument(rf, store);
       }
@@ -665,6 +685,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         onNodeDragStop={endDrag}
         onSelectionDragStart={() => setDragging(true)}
         onSelectionDragStop={endDrag}
+        // shortcut: card-editor (cards open their editor, other shapes edit text)
         onNodeDoubleClick={(_, n) => {
           setEditIntent({ type: 'end' });
           startEditing(n.id);
@@ -676,6 +697,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         zoomOnScroll={false}
         zoomOnPinch
         zoomOnDoubleClick={false}
+        // shortcut: zoom, pan
         zoomActivationKeyCode="Control"
         panActivationKeyCode="Space"
         multiSelectionKeyCode={['Shift', 'Meta', 'Control']}
@@ -715,6 +737,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       <ToolRail />
       {!dragging && <ContextToolbar />}
       <QuickShapePicker />
+      <EmptyHint />
       <CardEditor store={store} />
     </div>
   );

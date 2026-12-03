@@ -1,4 +1,6 @@
-import { Moon, PanelLeft, PanelRight, Sun } from 'lucide-react';
+import { Check, CircleHelp, Moon, PanelLeft, PanelRight, Sun } from 'lucide-react';
+import { hit } from '../shortcuts/registry';
+import { ShortcutGuide } from '../ui/ShortcutGuide';
 import { useEffect } from 'react';
 import { Canvas } from '../canvas/Canvas';
 import { t } from '../i18n';
@@ -22,21 +24,22 @@ import { installWebviewGuards } from './webviewGuards';
 function useAppShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
       const s = useApp.getState();
-      const k = e.key.toLowerCase();
       const run = (f: () => unknown) => {
         e.preventDefault();
         void f();
       };
-      if (k === 'k' && !e.shiftKey) return run(() => s.setPaletteOpen(!s.paletteOpen));
-      if (k === 's') return run(() => s.save(e.shiftKey));
-      if (k === 'o') return run(s.openWithDialog);
-      if (k === 'n') return run(s.newTab);
-      if (k === 'w') return run(() => s.closeTab(s.activeTabId));
-      if (k === 'e' && e.shiftKey) return run(() => s.setExportOpen(true));
-      if (k === 'l' && e.shiftKey) return run(() => autoLayoutActive());
-      if (e.key === 'Tab') {
+      if (hit(e, 'shortcuts')) return run(() => s.setGuideOpen(!s.guideOpen));
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (hit(e, 'palette')) return run(() => s.setPaletteOpen(!s.paletteOpen));
+      if (hit(e, 'save') || hit(e, 'save-as')) return run(() => s.save(hit(e, 'save-as')));
+      if (hit(e, 'open')) return run(s.openWithDialog);
+      if (hit(e, 'new')) return run(s.newTab);
+      if (hit(e, 'close-tab')) return run(() => s.closeTab(s.activeTabId));
+      if (hit(e, 'export')) return run(() => s.setExportOpen(true));
+      if (hit(e, 'copy-image') && !document.querySelector('.dialog')) return run(() => s.copyImage());
+      if (hit(e, 'auto-layout')) return run(() => autoLayoutActive());
+      if (hit(e, 'next-tab')) {
         const i = s.tabs.findIndex((x) => x.id === s.activeTabId);
         const n = s.tabs[(i + (e.shiftKey ? -1 : 1) + s.tabs.length) % s.tabs.length]!;
         return run(() => s.activateTab(n.id));
@@ -86,6 +89,9 @@ export function App() {
           <button className="icon-btn" aria-label={t('theme.toggle')} title={s.theme === 'dark' ? t('theme.light') : t('theme.dark')} onClick={s.toggleTheme}>
             <ThemeIcon size={16} strokeWidth={1.75} />
           </button>
+          <button className="icon-btn" aria-label={t('help.shortcuts')} title={t('help.tooltip')} aria-pressed={s.guideOpen} onClick={() => s.setGuideOpen(true)}>
+            <CircleHelp size={16} strokeWidth={1.75} />
+          </button>
           </>
         }
       />
@@ -104,7 +110,19 @@ export function App() {
         )}
         {s.toast && (
           <div className={`toast${s.toast.kind === 'error' ? ' toast--error' : ''}`} role="status" key={s.toast.id}>
-            {s.toast.message}
+            {s.toast.icon === 'check' && <Check size={14} className="toast__icon" aria-hidden />}
+            <span>{s.toast.message}</span>
+            {s.toast.action && (
+              <button
+                className="toast__action"
+                onClick={() => {
+                  s.toast?.action?.run();
+                  useApp.setState({ toast: null });
+                }}
+              >
+                {s.toast.action.label}
+              </button>
+            )}
           </div>
         )}
       </main>
@@ -114,6 +132,7 @@ export function App() {
       <ChartEditor />
       <IconPicker />
       <CommandPalette />
+      <ShortcutGuide />
     </div>
   );
 }

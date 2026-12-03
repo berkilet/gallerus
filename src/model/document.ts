@@ -13,6 +13,7 @@ export interface TaslakFile {
   schemaVersion: number;
   id: string;
   meta?: TaslakDocument['meta'];
+  settings?: TaslakDocument['settings'];
   elements: Element[];
 }
 
@@ -24,8 +25,18 @@ export function sortedElements(doc: TaslakDocument): Element[] {
   return Object.values(doc.elements).sort((a, b) => a.z - b.z);
 }
 
+/** Only the settings that are on are written; none on → no field (older readers see nothing new). */
+function settingsOf(s: TaslakDocument['settings']): TaslakDocument['settings'] | undefined {
+  if (!s) return undefined;
+  const out: NonNullable<TaslakDocument['settings']> = {};
+  if (s.junctionDots === true) out.junctionDots = true;
+  if (s.separateOpposite === true) out.separateOpposite = true;
+  return Object.keys(out).length ? out : undefined;
+}
+
 export function serialize(doc: TaslakDocument): string {
-  const file: TaslakFile = { app: 'taslak', schemaVersion: SCHEMA_VERSION, id: doc.id, ...(doc.meta ? { meta: doc.meta } : {}), elements: sortedElements(doc) };
+  const settings = settingsOf(doc.settings);
+  const file: TaslakFile = { app: 'taslak', schemaVersion: SCHEMA_VERSION, id: doc.id, ...(doc.meta ? { meta: doc.meta } : {}), ...(settings ? { settings } : {}), elements: sortedElements(doc) };
   return JSON.stringify(file, null, 2);
 }
 
@@ -73,5 +84,7 @@ export function deserialize(text: string): TaslakDocument {
   });
   const out: TaslakDocument = { schemaVersion: SCHEMA_VERSION, id: typeof file.id === 'string' ? file.id : uid(), elements };
   if (file.meta && typeof file.meta === 'object') out.meta = file.meta;
+  const settings = settingsOf(file.settings && typeof file.settings === 'object' ? file.settings : undefined);
+  if (settings) out.settings = settings;
   return out;
 }

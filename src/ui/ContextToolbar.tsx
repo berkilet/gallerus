@@ -16,7 +16,10 @@ import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
 import { ColorPicker } from './ColorPicker';
 import { ConnectorToolbar } from './ConnectorToolbar';
 import { autoLayoutActive } from './Inspector';
-import type { ConnectorElement } from '../model/types';
+import type { ConnectorElement, Rect, TaslakDocument } from '../model/types';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { candidate, placeToolbar, type ToolbarSide } from './toolbarPlacement';
+import { toolbarObstacles } from './toolbarObstacles';
 
 const FONTS: { key: FontKey; label: MessageKey }[] = [
   { key: 'inter', label: 'font.inter' },
@@ -63,17 +66,87 @@ function Pop({ trigger, label, children }: { trigger: React.ReactNode; label: st
   );
 }
 
-/** Small floating toolbar above the selection — the main styling path (SPEC 6.4). */
+/** Selection controls around a single shape: "+" buttons 26 px out (18 px wide), rotation handle 46 px above. */
+const PLUS_REACH = 36;
+const ROTATE_REACH = 56;
+
+/** Small floating toolbar next to the selection — the main styling path (SPEC 6.4, POLISH 2.1). */
 export function ContextToolbar() {
   const store = useDocStore();
   const selection = useStore(store, (s) => s.selection);
   const elements = useStore(store, (s) => s.doc.elements);
+  const editing = useStore(store, (s) => s.editingId);
   const theme = useApp((s) => s.theme);
   const { x: vx, y: vy, zoom } = useViewport();
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [view, setView] = useState<{ w: number; h: number } | null>(null);
+  // Bumped when a resize/rotate gesture ends, so the side is chosen again.
+  const [motionEnd, setMotionEnd] = useState(0);
+  const [moving, setMoving] = useState(false);
+  const [receded, setReceded] = useState(false);
+  const placed = useRef<{ key: string; side: ToolbarSide } | null>(null);
+  const animate = useRef(false);
+
+  // Measure the toolbar and the canvas it floats in.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    if (!size || size.w !== w || size.h !== h) setSize({ w, h });
+    const parent = el.offsetParent as HTMLElement | null;
+    if (parent && (!view || view.w !== parent.clientWidth || view.h !== parent.clientHeight)) setView({ w: parent.clientWidth, h: parent.clientHeight });
+  });
+
+  // Hidden while a resize / rotate handle is dragged; placed again when it is released.
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('.handle')) setMoving(true);
+    };
+    const up = () =>
+      setMoving((m) => {
+        if (m) setMotionEnd((n) => n + 1);
+        return false;
+      });
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('pointerup', up, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('pointerup', up, true);
+    };
+  }, []);
+
+  // While typing, step aside; back on mouse move or after a pause.
+  useEffect(() => {
+    if (!editing) return setReceded(false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || (e.key.length !== 1 && e.key !== 'Backspace' && e.key !== 'Delete' && e.key !== 'Enter')) return;
+      setReceded(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setReceded(false), 800);
+    };
+    const move = () => {
+      clearTimeout(timer);
+      setReceded(false);
+    };
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('mousemove', move);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('mousemove', move);
+    };
+  }, [editing]);
 
   const els = selection.map((id) => elements[id]).filter((e): e is Element => !!e);
-  if (!els.length) return null;
-  const b = selectionBounds({ schemaVersion: 1, id: '', elements }, selection)!;
+  if (!els.length) {
+    placed.current = null;
+    animate.current = false;
+    return null;
+  }
+  const doc = { schemaVersion: 1, id: '', elements } as TaslakDocument;
+  const b = selectionBounds(doc, selection)!;
   const first = els[0]!;
   const style = first.style;
   const apply = (patch: Partial<ElementStyle>, label?: string) => updateStyle(store, selection, patch, label);
@@ -84,14 +157,36 @@ export function ContextToolbar() {
   const special = els.every((e) => e.type === 'shape' && (e.shape === 'chart' || e.shape === 'icon'));
   const single = els.length === 1 ? first : undefined;
   const conns = els.filter((e): e is ConnectorElement => e.type === 'connector');
-  const left = (b.x + b.w / 2) * zoom + vx;
-  // Leave room for the rotation handle of a single selection.
-  const gap = els.length === 1 && first.type !== 'connector' ? 100 : 52;
-  let top = b.y * zoom + vy - gap;
-  if (top < 8) top = (b.y + b.h) * zoom + vy + 20;
+
+  // Placement (screen px). The side is chosen again only when the selection, the view or a gesture changes; while
+  // typing makes the box grow the toolbar keeps its side and just follows.
+  let pos: { x: number; y: number } | null = null;
+  if (size && view) {
+    const sel = { x: b.x * zoom + vx, y: b.y * zoom + vy, w: b.w * zoom, h: b.h * zoom };
+    const box = single && single.type !== 'connector';
+    const reach = box ? PLUS_REACH : 8;
+    const reserved = { x: sel.x - reach, y: sel.y - (box ? ROTATE_REACH : reach), w: sel.w + 2 * reach, h: sel.h + reach + (box ? ROTATE_REACH : reach) };
+    const input = { reserved, toolbar: size, view, obstacles: [] as Rect[] };
+    const key = `${selection.join(',')}|${Math.round(vx)},${Math.round(vy)},${zoom.toFixed(3)}|${motionEnd}|${size.w}x${size.h}|${view.w}x${view.h}`;
+    if (placed.current?.key !== key) {
+      input.obstacles = toolbarObstacles(doc, new Set(selection), { x: vx, y: vy, zoom }, view.w, view.h);
+      const p = placeToolbar(input, placed.current?.side);
+      animate.current = !!placed.current;
+      placed.current = { key, side: p.side };
+      pos = p;
+    } else {
+      pos = candidate(placed.current.side, input);
+    }
+  }
 
   return (
-    <div className="ctx-toolbar" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+    <div
+      ref={ref}
+      className={`ctx-toolbar${pos ? '' : ' is-measuring'}${animate.current ? ' is-moving' : ''}${moving ? ' is-hidden' : receded ? ' is-receded' : ''}`}
+      style={{ transform: pos ? `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)` : undefined }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
       {conns.length === els.length ? (
         <ConnectorToolbar conns={conns} />
       ) : (

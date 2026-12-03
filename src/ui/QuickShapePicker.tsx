@@ -1,4 +1,5 @@
 import { Circle, Cloud, Diamond, Hexagon, MessageSquare, RectangleHorizontal, Square, Star, StickyNote, Triangle, type LucideIcon } from 'lucide-react';
+import { hit } from '../shortcuts/registry';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 import { useDocStore } from '../canvas/docContext';
@@ -33,7 +34,7 @@ export function QuickShapePicker() {
         pickShape(store, null);
       }
       const n = Number(e.key);
-      if (n >= 1 && n <= ITEMS.length) {
+      if (hit(e, 'picker-pick') && n <= ITEMS.length) {
         e.preventDefault();
         e.stopPropagation();
         pickShape(store, ITEMS[n - 1]!.kind);

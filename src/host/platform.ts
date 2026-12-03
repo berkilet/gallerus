@@ -62,6 +62,11 @@ export const backend = {
     if (isTauri()) return invoke<void>('write_binary_file', { path, base64: toBase64(bytes) });
     browserDownload(path, new Blob([bytes as BlobPart]));
   },
+  /** Puts a PNG on the system clipboard (desktop app); throws in a browser so the caller can use the web API. */
+  async copyPng(bytes: Uint8Array, dpi: number): Promise<void> {
+    if (!isTauri()) throw new Error('unsupported');
+    return invoke<void>('copy_png_to_clipboard', { base64: toBase64(bytes), dpi });
+  },
   /** Native "open" dialog; in a browser a file picker whose content is cached under a pseudo path. */
   async openDialog(filterName: string, extensions: string[]): Promise<string | null> {
     if (isTauri()) {
