@@ -25,6 +25,8 @@ export function FileMenu() {
           {item(t('menu.save'), 'Ctrl+S', () => void s.save())}
           {item(t('menu.saveAs'), 'Ctrl+Shift+S', () => void s.save(true))}
           <Menu.Separator className="menu-sep" />
+          {item(t('menu.fromText'), '', () => s.openMermaid())}
+          <Menu.Separator className="menu-sep" />
           {item(t('menu.export'), 'Ctrl+Shift+E', () => s.setExportOpen(true))}
           {item(t('menu.saveTemplate'), '', () => s.setTemplateDialogOpen(true))}
           <Menu.Separator className="menu-sep" />

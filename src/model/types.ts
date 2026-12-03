@@ -55,7 +55,26 @@ export type ShapeKind =
   | 'wf'
   // Cards (SPEC 4.3)
   | 'card'
-  | 'column';
+  | 'column'
+  // Data chart and icon (SPEC 4.1)
+  | 'chart'
+  | 'icon';
+
+export type ChartKind = 'column' | 'bar' | 'line' | 'area' | 'pie' | 'donut';
+
+export interface ChartSeries {
+  name: string;
+  values: (number | null)[];
+}
+
+/** Data of a chart element: categories (rows) × series (columns). The chart title is the element's `text`. */
+export interface ChartData {
+  kind: ChartKind;
+  labels: string[];
+  series: ChartSeries[];
+  /** Show the value on every bar / point / slice. */
+  showValues?: boolean;
+}
 
 export interface CardLabel {
   text: string;
@@ -172,6 +191,10 @@ export interface ShapeElement extends BaseElement {
   assignee?: string;
   /** Colored strip on top of a card (uses style.color). */
   stripe?: boolean;
+  /** Data chart (shape 'chart'). */
+  chart?: ChartData;
+  /** Icon name from the bundled set (shape 'icon'), kebab-case as in Lucide. */
+  icon?: string;
 }
 
 export interface TextElement extends BaseElement {

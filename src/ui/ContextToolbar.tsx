@@ -1,10 +1,11 @@
 import * as Popover from '@radix-ui/react-popover';
 import { useViewport } from '@xyflow/react';
 import {
-  AlignCenter, AlignLeft, LayoutGrid, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, ChevronDown,
+  AlignCenter, AlignLeft, LayoutGrid, AlignRight, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd, AlignVerticalJustifyStart, Bold, ChevronDown, Table,
 } from 'lucide-react';
 import { useStore } from 'zustand';
 import { useDocStore } from '../canvas/docContext';
+import { IconPreview } from '../icons/IconGrid';
 import { t, type MessageKey } from '../i18n';
 import { FONT_SIZES } from '../model/defaults';
 import type { Element, ElementStyle, HAlign, VAlign } from '../model/types';
@@ -79,6 +80,9 @@ export function ContextToolbar() {
   const showFill = els.some((e) => e.type === 'shape');
   const colors = resolveColors(first, theme);
 
+  // Charts and icons carry no editable text: colour plus their own editor instead of the text controls.
+  const special = els.every((e) => e.type === 'shape' && (e.shape === 'chart' || e.shape === 'icon'));
+  const single = els.length === 1 ? first : undefined;
   const conns = els.filter((e): e is ConnectorElement => e.type === 'connector');
   const left = (b.x + b.w / 2) * zoom + vx;
   // Leave room for the rotation handle of a single selection.
@@ -103,6 +107,21 @@ export function ContextToolbar() {
       >
         <ColorPicker style={style} showFill={showFill} onChange={(p) => apply(p, 'Renk')} />
       </Pop>
+      {special ? (
+        <>
+          {single?.type === 'shape' && single.shape === 'chart' && (
+            <button className="ctx-btn" title={t('chart.editData')} aria-label={t('chart.editData')} onClick={() => useApp.getState().setChartEdit(single.id)}>
+              <Table size={15} />
+            </button>
+          )}
+          {single?.type === 'shape' && single.shape === 'icon' && (
+            <button className="ctx-btn" title={t('icon.change')} aria-label={t('icon.change')} onClick={() => useApp.getState().setIconPick(single.id)}>
+              <IconPreview name={single.icon ?? ''} size={15} />
+            </button>
+          )}
+        </>
+      ) : (
+      <>
       <span className="ctx-sep" />
       <Pop label={t('toolbar.font')} trigger={<span style={{ fontFamily: `"${FONT_FAMILIES[style.font].css}"` }}>Aa</span>}>
         <div className="menu-list">
@@ -166,6 +185,8 @@ export function ContextToolbar() {
           ))}
         </div>
       </Pop>
+      </>
+      )}
       </>
       )}
       {els.length > 1 && (

@@ -148,3 +148,11 @@ export async function fontFaceCss(fonts: UsedFont[]): Promise<string> {
   );
   return rules.join('');
 }
+
+/** Standalone .svg file: the fonts are embedded so the file looks the same on machines without them. */
+export async function renderSvgFile(doc: TaslakDocument, opts: SvgExportOptions): Promise<string | null> {
+  const probe = buildSvg(doc, opts);
+  if (!probe) return null;
+  const out = buildSvg(doc, opts, await fontFaceCss(probe.fonts))!;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${out.svg}`;
+}

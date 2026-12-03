@@ -30,7 +30,7 @@ export function fontSpecOf(el: Element): FontSpec {
 }
 
 /** Kinds that draw their own text inside the special renderer. */
-const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation', 'wf', 'wfBrowser', 'wfPhone', 'wfTablet', 'card', 'column']);
+const OWN_TEXT = new Set(['person', 'table', 'pool', 'activation', 'wf', 'wfBrowser', 'wfPhone', 'wfTablet', 'card', 'column', 'chart', 'icon']);
 
 export const ElementSvg = memo(function ElementSvg({ el, theme, hideText, childCount }: ElementSvgProps) {
   if (el.type === 'connector') return null;

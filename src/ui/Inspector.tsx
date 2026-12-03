@@ -1,4 +1,6 @@
-import { ArrowDown, ArrowUp, BringToFront, LayoutGrid, Lock, Plus, SendToBack, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, BringToFront, LayoutGrid, Lock, Plus, SendToBack, Table, Trash2, X } from 'lucide-react';
+import { IconPreview } from '../icons/IconGrid';
+import { CHART_KINDS } from './ChartEditor';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { t, type MessageKey } from '../i18n';
@@ -217,6 +219,43 @@ function ConnectorSection({ store, c }: { store: DocStore; c: ConnectorElement }
 
 function ShapeTextSection({ store, el }: { store: DocStore; el: Exclude<Element, ConnectorElement> }) {
   const shape = el.type === 'shape' ? el : null;
+  if (shape?.shape === 'chart' && shape.chart) {
+    const data = shape.chart;
+    const setChart = (f: (c: NonNullable<ShapeElement['chart']>) => void, label: string) =>
+      store.apply(label, (d) => {
+        const x = d.elements[el.id];
+        if (x?.type === 'shape' && x.chart) f(x.chart);
+      });
+    return (
+      <Section title={t('lib.cat.charts')}>
+        <label className="insp-label">{t('chart.title')}</label>
+        <GestureText store={store} label={t('chart.title')} value={el.text} onChange={(v) => setText(store, el.id, v.replace(/\n/g, ' '))} />
+        <label className="insp-label">{t('chart.type')}</label>
+        <Seg
+          label={t('chart.type')}
+          value={data.kind}
+          onChange={(kind) => setChart((c) => (c.kind = kind), 'Grafik türü')}
+          options={CHART_KINDS.map(({ kind, icon: Icon }) => ({ v: kind, l: <Icon size={14} />, title: t(`chart.${kind}` as MessageKey) }))}
+        />
+        <label className="insp-check">
+          <input type="checkbox" className="checkbox" checked={!!data.showValues} onChange={(e) => setChart((c) => (c.showValues = e.target.checked), 'Değerler')} />
+          {t('chart.showValues')}
+        </label>
+        <button className="btn btn--small" onClick={() => useApp.getState().setChartEdit(el.id)}>
+          <Table size={14} /> {t('chart.editData')}
+        </button>
+      </Section>
+    );
+  }
+  if (shape?.shape === 'icon') {
+    return (
+      <Section title={t('lib.icon')}>
+        <button className="btn btn--small" onClick={() => useApp.getState().setIconPick(el.id)}>
+          <IconPreview name={shape.icon ?? ''} size={16} /> {t('icon.change')}
+        </button>
+      </Section>
+    );
+  }
   if (shape?.shape === 'person') {
     const [name = '', title = '', unit = ''] = el.text.split('\n');
     const set = (i: number, v: string) => {

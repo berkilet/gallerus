@@ -52,19 +52,26 @@ export function pdfLayout(widthPx: number, heightPx: number, page: PageSize, ori
 }
 
 export async function renderPdf(doc: TaslakDocument, opts: PdfOptions): Promise<Uint8Array | null> {
-  const out = buildSvg(doc, opts);
-  if (!out) return null;
-  const L = pdfLayout(out.width, out.height, opts.page, opts.orientation);
-  const pdf = new jsPDF({
-    unit: 'pt',
-    format: [L.pageW, L.pageH],
-    orientation: L.pageW > L.pageH ? 'landscape' : 'portrait',
-    compress: true,
-    putOnlyUsedFonts: true,
-  });
-  await registerFonts(pdf, out.fonts);
-  const el = new DOMParser().parseFromString(out.svg, 'image/svg+xml').documentElement as unknown as SVGElement;
-  await svg2pdf(el as unknown as Element, pdf, { x: L.x, y: L.y, width: L.w, height: L.h });
-  pdf.setProperties({ title: 'Taslak', creator: 'Taslak' });
-  return new Uint8Array(pdf.output('arraybuffer'));
+  return renderPdfPages(doc, opts, [opts.ids]);
+}
+
+/** One page per id set (undefined = the whole document); empty sets are skipped. */
+export async function renderPdfPages(doc: TaslakDocument, opts: PdfOptions, pages: (string[] | undefined)[]): Promise<Uint8Array | null> {
+  const outs = pages.map((ids) => buildSvg(doc, { ...opts, ids })).filter((o): o is NonNullable<typeof o> => !!o);
+  if (!outs.length) return null;
+  let pdf: jsPDF | null = null;
+  const registered = new Set<string>();
+  for (const out of outs) {
+    const L = pdfLayout(out.width, out.height, opts.page, opts.orientation);
+    const orientation = L.pageW > L.pageH ? 'landscape' : 'portrait';
+    if (!pdf) pdf = new jsPDF({ unit: 'pt', format: [L.pageW, L.pageH], orientation, compress: true, putOnlyUsedFonts: true });
+    else pdf.addPage([L.pageW, L.pageH], orientation);
+    const fresh = out.fonts.filter((f) => !registered.has(`${f.font}-${f.weight}-${f.italic}`));
+    fresh.forEach((f) => registered.add(`${f.font}-${f.weight}-${f.italic}`));
+    await registerFonts(pdf, fresh);
+    const el = new DOMParser().parseFromString(out.svg, 'image/svg+xml').documentElement as unknown as SVGElement;
+    await svg2pdf(el as unknown as Element, pdf, { x: L.x, y: L.y, width: L.w, height: L.h });
+  }
+  pdf!.setProperties({ title: 'Taslak', creator: 'Taslak' });
+  return new Uint8Array(pdf!.output('arraybuffer'));
 }

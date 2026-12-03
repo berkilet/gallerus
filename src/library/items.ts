@@ -5,12 +5,13 @@
 import type { MessageKey } from '../i18n';
 import { createConnector, createShape, createText, freeEnd } from '../model/defaults';
 import type { Point } from '../model/geometry';
-import type { ConnectorElement, Element, ElementStyle, ShapeElement, ShapeKind, WfComponent } from '../model/types';
+import type { ConnectorElement, Element, ElementStyle, ShapeElement, ShapeKind, WfComponent, ChartKind } from '../model/types';
 import { createWf } from '../model/wireframe';
+import { defaultChart } from '../model/chart';
 import type { RichDoc } from '../model/rich';
 import { fitTextHeight } from '../store/commands';
 
-export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback' | 'cards' | 'board';
+export type CategoryId = 'general' | 'flowchart' | 'swimlane' | 'org' | 'mindmap' | 'sequence' | 'charts' | 'wfFrames' | 'wfNav' | 'wfForm' | 'wfContent' | 'wfFeedback' | 'cards' | 'board';
 /** Library mode a category belongs to (the mode switcher picks the visible set). */
 export type LibraryMode = 'diagram' | 'wireframe' | 'card';
 export const CATEGORIES: { id: CategoryId; label: MessageKey; mode: LibraryMode }[] = [
@@ -20,6 +21,7 @@ export const CATEGORIES: { id: CategoryId; label: MessageKey; mode: LibraryMode 
   { id: 'org', label: 'lib.cat.org', mode: 'diagram' },
   { id: 'mindmap', label: 'lib.cat.mindmap', mode: 'diagram' },
   { id: 'sequence', label: 'lib.cat.sequence', mode: 'diagram' },
+  { id: 'charts', label: 'lib.cat.charts', mode: 'diagram' },
   { id: 'wfFrames', label: 'lib.cat.wfFrames', mode: 'wireframe' },
   { id: 'wfNav', label: 'lib.cat.wfNav', mode: 'wireframe' },
   { id: 'wfForm', label: 'lib.cat.wfForm', mode: 'wireframe' },
@@ -41,12 +43,20 @@ export interface LibraryItem {
 const shape = (kind: ShapeKind, patch: Partial<ShapeElement> = {}) => (at: Point) => [createShape(kind, at.x, at.y, patch)];
 const sized = (kind: ShapeKind, w: number, h: number, patch: Partial<ShapeElement> = {}) => (at: Point) => [createShape(kind, at.x, at.y, { w, h, ...patch })];
 const st = (s: Partial<ElementStyle>) => s as ElementStyle;
+const chart = (kind: ChartKind) => (at: Point) => [createShape('chart', at.x, at.y, { chart: defaultChart(kind), ...(kind === 'pie' || kind === 'donut' ? { w: 320 } : {}) })];
 
 function arrow(dx: number, dy: number, patch: Partial<ConnectorElement>) {
   return (at: Point) => [createConnector(freeEnd(at.x - dx / 2, at.y - dy / 2), freeEnd(at.x + dx / 2, at.y + dy / 2), patch)];
 }
 
 export const LIBRARY: LibraryItem[] = [
+  // Charts (SPEC 4.1: column, bar, line, area, pie, donut)
+  { id: 'ch-column', category: 'charts', label: 'chart.column', keywords: 'grafik chart sütun column bar dikey', create: chart('column') },
+  { id: 'ch-bar', category: 'charts', label: 'chart.bar', keywords: 'grafik chart çubuk bar yatay horizontal', create: chart('bar') },
+  { id: 'ch-line', category: 'charts', label: 'chart.line', keywords: 'grafik chart çizgi line trend', create: chart('line') },
+  { id: 'ch-area', category: 'charts', label: 'chart.area', keywords: 'grafik chart alan area', create: chart('area') },
+  { id: 'ch-pie', category: 'charts', label: 'chart.pie', keywords: 'grafik chart pasta pie dilim pay oran', create: chart('pie') },
+  { id: 'ch-donut', category: 'charts', label: 'chart.donut', keywords: 'grafik chart halka donut simit', create: chart('donut') },
   // Flowchart
   { id: 'fc-terminator', category: 'flowchart', label: 'lib.terminator', keywords: 'başla bitir start end terminal kapsül', create: shape('pill', { text: 'Başla' }) },
   { id: 'fc-process', category: 'flowchart', label: 'lib.process', keywords: 'süreç işlem process adım step kutu', create: shape('rect', { text: 'Süreç' }) },
@@ -219,4 +229,15 @@ export function searchLibrary(query: string, labelOf: (k: MessageKey) => string)
     const hay = normalize(`${labelOf(it.label)} ${it.keywords}`);
     return words.every((w) => hay.includes(w));
   });
+}
+
+/** Icons are not listed items: their id is `icon:<name>` (library icon grid, drag and drop). */
+export const ICON_ITEM_PREFIX = 'icon:';
+
+export function findLibraryItem(id: string): LibraryItem | undefined {
+  if (id.startsWith(ICON_ITEM_PREFIX)) {
+    const icon = id.slice(ICON_ITEM_PREFIX.length);
+    return { id, category: 'general', label: 'lib.icon', keywords: '', create: (at) => [createShape('icon', at.x, at.y, { icon })] };
+  }
+  return LIBRARY.find((i) => i.id === id);
 }

@@ -1,7 +1,7 @@
 /** Transient canvas interaction state (not part of the document or history). */
 import { create } from 'zustand';
 import type { Point } from '../model/geometry';
-import type { Rect, Side } from '../model/types';
+import type { Element, Rect, Side } from '../model/types';
 import type { GapMarker, GuideLine } from './guides';
 
 export interface ConnectTarget {
@@ -41,6 +41,8 @@ interface InteractionState {
   insertItem: ((itemId: string, client: { x: number; y: number } | null) => void) | null;
   /** Fits the whole document into view (registered by the canvas). */
   fitAll: (() => void) | null;
+  /** Adds ready-made elements centred in the view as one undo step and selects them (registered by the canvas). */
+  insertElements: ((els: Element[], label: string) => void) | null;
   set(patch: Partial<Omit<InteractionState, 'set' | 'markFresh'>>): void;
   markFresh(ids: string[]): void;
 }
@@ -57,6 +59,7 @@ export const useInteraction = create<InteractionState>((set, get) => ({
   reveal: null,
   insertItem: null,
   fitAll: null,
+  insertElements: null,
   set: (patch) => set(patch),
   markFresh(ids) {
     for (const id of ids) get().reveal?.(id);

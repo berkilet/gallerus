@@ -13,6 +13,8 @@ import { FONT_FAMILIES, effectiveWeight, type FontKey, type FontWeight } from '.
 import { baselineOffset, layoutText, LINE_HEIGHT, type FontSpec } from '../text/layout';
 import { ACTOR_HEADER, cylinderRy, PARTICIPANT_HEADER, POOL_HEADER, shapeOutline } from './outline';
 import { poolLanes } from './pool';
+import { renderChart } from './chart';
+import { IconGlyph } from './icon';
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const DASH: Record<string, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '1.5 3' };
@@ -97,6 +99,10 @@ export function renderSpecial({ el, paint, theme, hideText }: Ctx): ReactNode | 
   const r = roles(el.style.color, theme);
   const { font } = el.style;
   switch (el.shape) {
+    case 'chart':
+      return renderChart(el, theme, hideText);
+    case 'icon':
+      return <IconGlyph el={el} theme={theme} />;
     case 'documents': {
       const d = shapeOutline('document', w - 12, h - 12);
       return (

@@ -35,6 +35,12 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 ## Start screen
 New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder.
 
+## Charts, icons and diagrams from text
+- **Charts**: copy two or more columns in Excel and paste them on the canvas (Ctrl+V) — a column chart appears; double-click it to edit the data or switch to bar, line, area, pie or donut. Charts are also in the library.
+- **Icons**: the library's "İkonlar" section and search (Turkish or English words: "terazi", "sözleşme", "building").
+- **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
+- **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG.
+
 ## Keyboard shortcuts
 | Key | Action |
 |---|---|

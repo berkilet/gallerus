@@ -140,6 +140,10 @@ export function shapeOutline(kind: ShapeKind, w: number, h: number): string {
       return roundedRect(w, h, 8);
     case 'column':
       return roundedRect(w, h, 10);
+    case 'chart':
+      return roundedRect(w, h, 8);
+    case 'icon':
+      return roundedRect(w, h, 0);
     case 'rect':
       return roundedRect(w, h, CORNER_RADIUS);
     case 'roundRect':

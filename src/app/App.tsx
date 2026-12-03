@@ -5,6 +5,9 @@ import { t } from '../i18n';
 import { useApp } from '../store/appStore';
 import { ExportDialog } from '../ui/ExportDialog';
 import { SaveTemplateDialog } from '../ui/SaveTemplateDialog';
+import { MermaidDialog } from '../ui/MermaidDialog';
+import { ChartEditor } from '../ui/ChartEditor';
+import { IconPicker } from '../ui/IconPicker';
 import { CommandPalette } from '../ui/CommandPalette';
 import { StartScreen } from './StartScreen';
 import { autoLayoutActive, Inspector } from '../ui/Inspector';
@@ -107,6 +110,9 @@ export function App() {
       </main>
       <ExportDialog />
       <SaveTemplateDialog />
+      <MermaidDialog />
+      <ChartEditor />
+      <IconPicker />
       <CommandPalette />
     </div>
   );

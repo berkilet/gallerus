@@ -24,7 +24,7 @@ import { quickAdd } from '../store/quickAdd';
 import { addMindNode, isMindNode } from '../store/mindmap';
 import { containerAt, reparentMoved, withDescendants } from '../store/containers';
 import { QuickShapePicker } from '../ui/QuickShapePicker';
-import { LIBRARY } from '../library/items';
+import { findLibraryItem } from '../library/items';
 import { LIBRARY_MIME } from '../library/LibraryPanel';
 import { ConnectorNode } from './ConnectorNode';
 import { CardEditor } from './CardEditor';
@@ -51,6 +51,7 @@ import { tokens, type ChromeTheme } from '../style/tokens';
 import { ContextToolbar } from '../ui/ContextToolbar';
 import { ToolRail } from '../ui/ToolRail';
 import * as clipboard from './clipboard';
+import { pastedText, pasteIntent } from './paste';
 import { DocStoreContext } from './docContext';
 import { ElementNode } from './ElementNode';
 import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './tools';
@@ -345,7 +346,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   useEffect(() => {
     useInteraction.getState().set({
       insertItem: (itemId, client) => {
-        const item = LIBRARY.find((i) => i.id === itemId);
+        const item = findLibraryItem(itemId);
         const box = wrapper.current?.getBoundingClientRect();
         if (!item || !box) return;
         const p = rf.screenToFlowPosition(client ?? { x: box.left + box.width / 2, y: box.top + box.height / 2 }, { snapToGrid: false });
@@ -371,6 +372,13 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
   const startEditing = useCallback(
     (id: string) => {
       useInteraction.getState().reveal?.(id);
+      const el = store.getState().doc.elements[id];
+      // Charts and icons have no inline text editing: they open their own editors.
+      if (el?.type === 'shape' && (el.shape === 'chart' || el.shape === 'icon')) {
+        store.endGesture();
+        store.setSelection([id]);
+        return el.shape === 'chart' ? useApp.getState().setChartEdit(id) : useApp.getState().setIconPick(id);
+      }
       // Mount and focus the editor synchronously so following keystrokes land in it.
       flushSync(() => {
         store.setSelection([id]);
@@ -466,15 +474,8 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         if (k === 'x') deleteElements(store, sel);
         return;
       }
-      if (mod && k === 'v') {
-        e.preventDefault();
-        const { elements: els, offset } = await clipboard.readElements();
-        if (!els.length) return;
-        const copies = cloneElements(els, offset, offset, s.doc);
-        addElements(store, copies, 'Yapıştır');
-        store.setSelection(copies.map((c) => c.id));
-        return;
-      }
+      // Ctrl+V is handled by the native paste event below (no clipboard permission needed).
+      if (mod && k === 'v') return;
       if (mod && ARROW_SIDE[e.key] && sel.length === 1) {
         e.preventDefault();
         const id = quickAdd(store, sel[0]!, ARROW_SIDE[e.key]!);
@@ -546,6 +547,73 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       window.removeEventListener('keyup', onKeyUp);
     };
   }, [store, rf, setTool, startEditing]);
+
+  // ---- Paste: Taslak elements, a table from Excel / CSV (→ chart), or plain text (→ text element) ----
+  useEffect(() => {
+    const insertCentered = (els: Element[], label: string) => {
+      const box = wrapper.current?.getBoundingClientRect();
+      const boxes = els.filter(isBox);
+      if (!box || !boxes.length) return;
+      const c = rf.screenToFlowPosition({ x: box.left + box.width / 2, y: box.top + box.height / 2 }, { snapToGrid: false });
+      // Move the group as a whole: its bounds' centre lands on the view centre, snapped to the grid.
+      const x0 = Math.min(...boxes.map((b) => b.x));
+      const y0 = Math.min(...boxes.map((b) => b.y));
+      const x1 = Math.max(...boxes.map((b) => b.x + b.w));
+      const y1 = Math.max(...boxes.map((b) => b.y + b.h));
+      let dx = Math.round((c.x - (x0 + x1) / 2) / GRID) * GRID;
+      let dy = Math.round((c.y - (y0 + y1) / 2) / GRID) * GRID;
+      // Never drop the new elements on top of existing ones: move them right of the content instead.
+      const existing = Object.values(store.getState().doc.elements).filter(isBox);
+      const hits = (ox: number, oy: number) =>
+        existing.some((e) => e.x < x1 + ox + GRID && e.x + e.w > x0 + ox - GRID && e.y < y1 + oy + GRID && e.y + e.h > y0 + oy - GRID);
+      let moved = false;
+      if (hits(dx, dy)) {
+        const right = Math.max(...existing.map((e) => e.x + e.w));
+        const top = Math.min(...existing.filter((e) => !e.parentId).map((e) => e.y));
+        dx = Math.round((right + 80 - x0) / GRID) * GRID;
+        dy = Math.round((top - y0) / GRID) * GRID;
+        moved = true;
+      }
+      for (const el of els) {
+        if (isBox(el)) ((el.x += dx), (el.y += dy));
+        else
+          for (const p of [el.start, el.end]) if (!p.elementId) ((p.x += dx), (p.y += dy));
+      }
+      addElements(store, els, label);
+      const ids = els.filter((e) => !e.parentId).map((x) => x.id);
+      store.setSelection(ids);
+      if (moved) {
+        // Bring the new content into view (zooming out only if it does not fit).
+        const vp = rf.getViewport();
+        const w = x1 - x0, h = y1 - y0;
+        const zoom = Math.min(vp.zoom, (box.width - 160) / w, (box.height - 160) / h);
+        void rf.setCenter(x0 + dx + w / 2, y0 + dy + h / 2, { zoom: Math.max(0.2, zoom), duration: 240 });
+      }
+      else useInteraction.getState().markFresh(boxes.map((x) => x.id));
+    };
+    useInteraction.getState().set({ insertElements: insertCentered });
+    const onPaste = (e: ClipboardEvent) => {
+      if (isTypingTarget(e.target) || store.getState().editingId || document.querySelector('.popover, .dialog')) return;
+      e.preventDefault();
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (clipboard.preferSystemText(text)) {
+        const intent = pasteIntent(text);
+        if (intent.kind === 'mermaid') return useApp.getState().openMermaid(text);
+        if (intent.kind === 'chart') return insertCentered([createShape('chart', 0, 0, { chart: intent.chart })], 'Grafik yapıştır');
+        return insertCentered([pastedText(text)], 'Yapıştır');
+      }
+      const { elements: els, offset } = clipboard.readElements(text);
+      if (!els.length) return;
+      const copies = cloneElements(els, offset, offset, store.getState().doc);
+      addElements(store, copies, 'Yapıştır');
+      store.setSelection(copies.map((c) => c.id));
+    };
+    window.addEventListener('paste', onPaste, true);
+    return () => {
+      window.removeEventListener('paste', onPaste, true);
+      useInteraction.getState().set({ insertElements: null });
+    };
+  }, [store, rf]);
 
   // Keyboard sink: an invisible textarea focused while one element is selected, so text that arrives without a
   // usable keydown (IME, dead keys, Turkish keyboard layouts, pasted text) still starts editing.

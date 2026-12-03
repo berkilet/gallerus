@@ -1,3 +1,4 @@
+import { defaultChart } from './chart';
 import { uid } from './ids';
 import type { ConnectorElement, Element, ElementStyle, Endpoint, ShapeElement, ShapeKind, TextElement } from './types';
 
@@ -61,12 +62,14 @@ export const SHAPE_SIZES: Record<ShapeKind, [number, number]> = {
   wf: [160, 40],
   card: [264, 96],
   column: [296, 480],
+  chart: [400, 288],
+  icon: [48, 48],
 };
 
 /** Kinds that hold other elements (children have parentId = container id). */
 export const CONTAINER_KINDS: ShapeKind[] = ['pool', 'frame', 'groupBox', 'wfBrowser', 'wfPhone', 'wfTablet', 'column'];
 /** Kinds whose height must not auto-grow from text. */
-const FIXED_HEIGHT: ShapeKind[] = ['pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment', 'wfBrowser', 'wfPhone', 'wfTablet'];
+const FIXED_HEIGHT: ShapeKind[] = ['chart', 'icon', 'pool', 'frame', 'groupBox', 'participant', 'actor', 'activation', 'fragment', 'wfBrowser', 'wfPhone', 'wfTablet'];
 
 const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   sticky: { color: 'yellow', fill: 'tint', align: 'left', valign: 'top', font: 'inter' },
@@ -91,6 +94,8 @@ const SHAPE_STYLE: Partial<Record<ShapeKind, Partial<ElementStyle>>> = {
   card: { color: 'blue', align: 'left', valign: 'top', fontSize: 13 },
   column: { color: 'gray', align: 'left', fontSize: 14, fontWeight: 700 },
   cylinder: { color: 'teal' },
+  chart: { color: 'blue', fill: 'transparent', fontSize: 14, fontWeight: 700 },
+  icon: { color: 'gray', fill: 'transparent', strokeWidth: 2 },
 };
 
 function extrasFor(shape: ShapeKind): Partial<ShapeElement> {
@@ -115,6 +120,10 @@ function extrasFor(shape: ShapeKind): Partial<ShapeElement> {
       return { text: 'Kart başlığı', body: [], labels: [] };
     case 'column':
       return { text: 'Sütun', autoGrow: false };
+    case 'chart':
+      return { chart: defaultChart() };
+    case 'icon':
+      return { icon: 'star' };
     default:
       return {};
   }

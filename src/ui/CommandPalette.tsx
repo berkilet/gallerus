@@ -48,6 +48,8 @@ function commands(): PaletteItem[] {
     cmd('export-pdf', t('palette.exportPdf'), () => s.setExportOpen(true, 'pdf'), undefined, 'export dışa aktar pdf yazdır'),
     cmd('export-png', t('palette.exportPng'), () => s.setExportOpen(true, 'png'), undefined, 'export dışa aktar png resim görsel'),
     cmd('export-jpg', t('palette.exportJpg'), () => s.setExportOpen(true, 'jpg'), undefined, 'export dışa aktar jpg jpeg resim'),
+    cmd('export-svg', t('palette.exportSvg'), () => s.setExportOpen(true, 'svg'), undefined, 'export dışa aktar svg vektör'),
+    cmd('from-text', t('menu.fromText'), () => s.openMermaid(), undefined, 'mermaid metin text kod diyagram akış flowchart'),
     cmd('export', t('menu.export'), () => s.setExportOpen(true), 'Ctrl+Shift+E', 'export'),
     cmd('new', t('menu.new'), s.newTab, 'Ctrl+N', 'new yeni sekme belge'),
     cmd('open', t('menu.open'), () => void s.openWithDialog(), 'Ctrl+O', 'open dosya'),

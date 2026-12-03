@@ -50,7 +50,7 @@ interface AppState {
   toast: ToastState | null;
   exportOpen: boolean;
   /** Format the export dialog opens with (command palette presets). */
-  exportFormat: 'png' | 'jpg' | 'pdf' | null;
+  exportFormat: 'png' | 'jpg' | 'pdf' | 'svg' | null;
   libraryOpen: boolean;
   inspectorOpen: boolean;
   recent: RecentFile[];
@@ -58,6 +58,12 @@ interface AppState {
   recovery: RecoveryData | null;
   templateDialogOpen: boolean;
   paletteOpen: boolean;
+  /** Text of the "diagram from text" dialog; null when closed. */
+  mermaidText: string | null;
+  /** Chart element whose data editor is open. */
+  chartEditId: string | null;
+  /** Icon element whose icon picker is open. */
+  iconPickId: string | null;
 
   init(): Promise<void>;
   startBlank(mode: Mode): void;
@@ -69,6 +75,10 @@ interface AppState {
   autosave(): Promise<void>;
   setTemplateDialogOpen(open: boolean): void;
   setPaletteOpen(open: boolean): void;
+  openMermaid(text?: string): void;
+  closeMermaid(): void;
+  setChartEdit(id: string | null): void;
+  setIconPick(id: string | null): void;
   togglePanel(which: 'library' | 'inspector'): void;
   setThemePref(pref: ThemePref, persist?: boolean): void;
   toggleTheme(): void;
@@ -80,7 +90,7 @@ interface AppState {
   save(saveAs?: boolean): Promise<boolean>;
   closeTab(id: string): Promise<void>;
   activateTab(id: string): void;
-  setExportOpen(open: boolean, format?: 'png' | 'jpg' | 'pdf'): void;
+  setExportOpen(open: boolean, format?: 'png' | 'jpg' | 'pdf' | 'svg'): void;
   launchModule(m: ModuleEntry): Promise<void>;
   showToast(message: string, kind?: 'info' | 'error'): void;
   rememberFile(path: string): void;
@@ -144,6 +154,9 @@ export const useApp = create<AppState>((set, get) => ({
   recovery: null,
   templateDialogOpen: false,
   paletteOpen: false,
+  mermaidText: null,
+  chartEditId: null,
+  iconPickId: null,
 
   togglePanel(which) {
     const key = which === 'library' ? 'libraryOpen' : 'inspectorOpen';
@@ -268,6 +281,22 @@ export const useApp = create<AppState>((set, get) => ({
 
   setPaletteOpen(open) {
     set({ paletteOpen: open });
+  },
+
+  openMermaid(text = '') {
+    set({ mermaidText: text });
+  },
+
+  closeMermaid() {
+    set({ mermaidText: null });
+  },
+
+  setChartEdit(id) {
+    set({ chartEditId: id });
+  },
+
+  setIconPick(id) {
+    set({ iconPickId: id });
   },
 
   setThemePref(pref, persist = true) {
