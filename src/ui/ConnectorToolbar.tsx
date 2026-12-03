@@ -1,14 +1,16 @@
 import * as Popover from '@radix-ui/react-popover';
-import { ArrowLeftRight, ChevronDown, Route as RouteIcon, Spline, TrendingUp, Waypoints } from 'lucide-react';
+import { ArrowDownUp, ArrowLeftRight, ChevronDown, GitFork, Route as RouteIcon, Spline, TrendingUp, Waypoints } from 'lucide-react';
+import { useStore } from 'zustand';
 import { useDocStore } from '../canvas/docContext';
 import { capSize } from '../connectors/ConnectorSvg';
+import { overlapSituations } from '../connectors/overlap';
 import { t, type MessageKey } from '../i18n';
 import { STROKE_WIDTHS } from '../model/defaults';
 import type { Cap, ConnectorElement, Routing, StrokeStyle } from '../model/types';
 import { HUES } from '../style/palette';
 import { roles } from '../style/resolve';
 import { useApp } from '../store/appStore';
-import { updateConnector, updateStyle } from '../store/commands';
+import { toggleDocSetting, updateConnector, updateStyle } from '../store/commands';
 
 const CAPS: Cap[] = ['none', 'arrow', 'triangle', 'triangleOpen', 'diamond', 'diamondOpen', 'circle'];
 const ROUTINGS: { r: Routing; icon: typeof Spline; label: MessageKey }[] = [
@@ -59,6 +61,9 @@ export function ConnectorToolbar({ conns }: { conns: ConnectorElement[] }) {
   const theme = useApp((s) => s.theme);
   const ids = conns.map((c) => c.id);
   const first = conns[0]!;
+  const doc = useStore(store, (s) => s.doc);
+  // Only when this arrow is part of a junction / an opposite shared stretch.
+  const situation = overlapSituations(doc, ids);
   const stroke = roles(first.style.color, theme).stroke;
   const RoutingIcon = ROUTINGS.find((r) => r.r === first.routing)!.icon;
   const widthKey = (Object.entries(STROKE_WIDTHS).find(([, v]) => v === first.style.strokeWidth)?.[0] ?? 'M') as keyof typeof STROKE_WIDTHS;
@@ -145,6 +150,17 @@ export function ConnectorToolbar({ conns }: { conns: ConnectorElement[] }) {
       {conns.some((c) => c.waypoints) && (
         <button className="ctx-btn" title={t('conn.autoRoute')} aria-label={t('conn.autoRoute')} onClick={() => updateConnector(store, ids, { waypoints: null }, 'Otomatik yönlendir')}>
           <RouteIcon size={15} />
+        </button>
+      )}
+      {(situation.junctions || situation.opposite) && <span className="ctx-sep" />}
+      {situation.junctions && (
+        <button className="ctx-btn" title={t('doc.junctions')} aria-label={t('doc.junctions')} aria-pressed={!!doc.settings?.junctionDots} onClick={() => toggleDocSetting(store, 'junctionDots', t('doc.junctions'))}>
+          <GitFork size={15} />
+        </button>
+      )}
+      {situation.opposite && (
+        <button className="ctx-btn" title={t('doc.separate')} aria-label={t('doc.separate')} aria-pressed={!!doc.settings?.separateOpposite} onClick={() => toggleDocSetting(store, 'separateOpposite', t('doc.separate'))}>
+          <ArrowDownUp size={15} />
         </button>
       )}
     </>

@@ -2,7 +2,8 @@ import { useReactFlow, type NodeProps } from '@xyflow/react';
 import { memo, useLayoutEffect, useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { useStore } from 'zustand';
 import { ConnectorSvg, labelBox, LABEL_MAX_WIDTH } from '../connectors/ConnectorSvg';
-import { computeRoute, projectOnRoute, type Route } from '../connectors/route';
+import { drawnRoute, junctionDots } from '../connectors/overlap';
+import { projectOnRoute, type Route } from '../connectors/route';
 import type { Point } from '../model/geometry';
 import type { ConnectorElement } from '../model/types';
 import { resolveColors } from '../style/resolve';
@@ -165,7 +166,7 @@ function ConnectorHandles({ conn, route, origin }: { conn: ConnectorElement; rou
           }}
           onPointerMove={(e) => {
             if (!labelDrag.current) return;
-            const t = projectOnRoute(computeRoute(store.getState().doc.elements[conn.id] as ConnectorElement, store.getState().doc), toFlow(e)).t;
+            const t = projectOnRoute(drawnRoute(store.getState().doc.elements[conn.id] as ConnectorElement, store.getState().doc), toFlow(e)).t;
             updateConnector(store, [conn.id], { labelT: Math.max(0.02, Math.min(0.98, t)) }, 'Etiket');
           }}
           onPointerUp={() => {
@@ -194,7 +195,7 @@ export const ConnectorNode = memo(function ConnectorNode({ id, selected }: NodeP
   const theme = useApp((s) => s.theme);
   const connecting = useStore(useInteraction, (s) => s.connecting);
   if (!conn || conn.type !== 'connector') return null;
-  const route = computeRoute(conn, doc);
+  const route = drawnRoute(conn, doc);
   const origin = connectorOrigin(conn, doc);
   const w = route.bounds.w + 48;
   const h = route.bounds.h + 48;
@@ -202,7 +203,7 @@ export const ConnectorNode = memo(function ConnectorNode({ id, selected }: NodeP
     <div className={`conn-node${selected ? ' is-selected' : ''}`} style={{ width: w, height: h }}>
       <svg className="conn-svg" width={w} height={h} overflow="visible">
         <g transform={`translate(${-origin.x} ${-origin.y})`}>
-          <ConnectorSvg conn={conn} route={route} theme={theme} hideLabel={editing} interactive highlight={selected ? tokens[theme].accent : undefined} />
+          <ConnectorSvg conn={conn} route={route} dots={junctionDots(conn, doc)} theme={theme} hideLabel={editing} interactive highlight={selected ? tokens[theme].accent : undefined} />
         </g>
       </svg>
       {editing && <LabelEditor conn={conn} route={route} origin={origin} color={resolveColors(conn, theme).text} />}

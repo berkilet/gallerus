@@ -1,7 +1,7 @@
 /** Document commands. Each public command is one undo step (or part of an open gesture). */
 import { unionRects } from '../model/geometry';
 import { uid } from '../model/ids';
-import type { ConnectorElement, Element, ElementStyle, Endpoint, Rect, TaslakDocument } from '../model/types';
+import type { ConnectorElement, DocumentSettings, Element, ElementStyle, Endpoint, Rect, TaslakDocument } from '../model/types';
 import { boundsOf, computeRoute } from '../connectors/route';
 import { isContainer } from '../model/defaults';
 import { descendants, withDescendants } from './containers';
@@ -257,5 +257,17 @@ export function sendToBack(store: DocStore, ids: string[]): void {
   let z = Math.min(0, ...Object.values(doc.elements).map((e) => e.z)) - ids.length;
   store.apply('Arkaya gönder', (d) => {
     for (const id of ids) if (d.elements[id]) d.elements[id]!.z = z++;
+  });
+}
+
+/** Turns a document setting on or off (one undo step); settings that are off are removed. */
+export function toggleDocSetting(store: DocStore, key: keyof DocumentSettings, label: string) {
+  store.apply(label, (d) => {
+    const on = !d.settings?.[key];
+    const next: DocumentSettings = { ...d.settings };
+    if (on) next[key] = true;
+    else delete next[key];
+    if (Object.keys(next).length) d.settings = next;
+    else delete d.settings;
   });
 }

@@ -5,7 +5,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sortedElements } from '../model/document';
 import { unionRects } from '../model/geometry';
-import { boundsOf, computeRoute } from '../connectors/route';
+import { boundsOf } from '../connectors/route';
+import { drawnRoute, junctionDots } from '../connectors/overlap';
 import { ConnectorSvg } from '../connectors/ConnectorSvg';
 import type { Element, Rect, TaslakDocument } from '../model/types';
 import { ElementSvg } from '../shapes/ElementSvg';
@@ -118,7 +119,7 @@ function GridDots({ box, color }: { box: Rect; color: string }) {
 
 function renderElement(doc: TaslakDocument, el: Element, theme: ThemeName) {
   return el.type === 'connector' ? (
-    <ConnectorSvg key={el.id} conn={el} route={computeRoute(el, doc)} theme={theme} />
+    <ConnectorSvg key={el.id} conn={el} route={drawnRoute(el, doc)} dots={junctionDots(el, doc)} theme={theme} />
   ) : (
     <g key={el.id} transform={`translate(${r2(el.x)} ${r2(el.y)})${el.rotation ? ` rotate(${r2(el.rotation)} ${r2(el.w / 2)} ${r2(el.h / 2)})` : ''}`}>
       <ElementSvg el={el} theme={theme} childCount={el.type === 'shape' && el.shape === 'column' ? countChildren(doc, el.id) : undefined} />

@@ -9,6 +9,9 @@ import { useApp, type Mode } from '../store/appStore';
 import { builtinTemplates, type TemplateEntry } from '../templates/registry';
 import { listUserTemplates } from '../templates/userTemplates';
 import { autoLayoutActive } from './Inspector';
+import { overlapSituations } from '../connectors/overlap';
+import { toggleDocSetting } from '../store/commands';
+import type { DocumentSettings } from '../model/types';
 import { matches, score } from './search';
 
 type Group = 'commands' | 'elements' | 'templates';
@@ -45,6 +48,11 @@ function commands(): PaletteItem[] {
   };
   const cmd = (id: string, label: string, run: () => void, hint?: string, keywords?: string): PaletteItem => ({ id: `cmd:${id}`, group: 'commands', label, run, hint, keywords });
   const modes: Mode[] = ['diagram', 'wireframe', 'card'];
+  // Document settings: only when the document has the situation, or the setting is on (so it can be turned off).
+  const doc = store().getState().doc;
+  const has = overlapSituations(doc);
+  const setting = (key: keyof DocumentSettings, label: string, show: boolean, keywords: string) =>
+    show || doc.settings?.[key] ? [cmd(key, label, () => toggleDocSetting(store(), key, label), doc.settings?.[key] ? t('palette.on') : undefined, keywords)] : [];
   return [
     cmd('export-pdf', t('palette.exportPdf'), () => s.setExportOpen(true, 'pdf'), undefined, 'export dışa aktar pdf yazdır'),
     cmd('export-png', t('palette.exportPng'), () => s.setExportOpen(true, 'png'), undefined, 'export dışa aktar png resim görsel'),
@@ -68,6 +76,8 @@ function commands(): PaletteItem[] {
     cmd('library', t('panel.library'), () => s.togglePanel('library'), undefined, 'library panel'),
     cmd('inspector', t('panel.inspector'), () => s.togglePanel('inspector'), undefined, 'inspector panel özellikler'),
     ...modes.map((m) => cmd(`mode-${m}`, t('palette.mode', { mode: t(`mode.${m}` as MessageKey) }), () => s.setMode(m), undefined, 'mode')),
+    ...setting('junctionDots', t('doc.junctions'), has.junctions, 'ayrılma nokta ok ortak yol junction dot split'),
+    ...setting('separateOpposite', t('doc.separate'), has.opposite, 'zıt ters yön ok ayır paralel opposite arrows separate'),
   ];
 }
 

@@ -8,6 +8,7 @@ import { tokens } from '../style/tokens';
 import { FONT_FAMILIES } from '../text/fonts';
 import { baselineOffset, layoutText } from '../text/layout';
 import { fontSpecOf } from '../shapes/ElementSvg';
+import { junctionDiameter } from './overlap';
 import { pointAt, type Route } from './route';
 
 const DASH: Record<string, string | undefined> = { solid: undefined, dashed: '6 4', dotted: '1.5 3.5' };
@@ -122,9 +123,11 @@ export interface ConnectorSvgProps {
   interactive?: boolean;
   /** Overrides the line color (selection highlight on screen). */
   highlight?: string;
+  /** Junction dots on this connector (document setting). */
+  dots?: Point[];
 }
 
-export const ConnectorSvg = memo(function ConnectorSvg({ conn, route, theme, hideLabel, interactive, highlight }: ConnectorSvgProps) {
+export const ConnectorSvg = memo(function ConnectorSvg({ conn, route, theme, hideLabel, interactive, highlight, dots }: ConnectorSvgProps) {
   const colors = resolveColors(conn, theme);
   const stroke = highlight ?? (colors.stroke === 'none' ? colors.text : colors.stroke);
   const sw = conn.style.strokeWidth;
@@ -134,6 +137,7 @@ export const ConnectorSvg = memo(function ConnectorSvg({ conn, route, theme, hid
     <g>
       {interactive && <path className="conn-hit" d={polylinePath(route.points, false)} fill="none" stroke="transparent" strokeWidth={14} />}
       <path d={d} fill="none" stroke={stroke} strokeWidth={sw} strokeDasharray={DASH[conn.style.stroke]} strokeLinejoin="round" strokeLinecap="round" />
+      {dots?.map((p, i) => <circle key={i} cx={r2(p.x)} cy={r2(p.y)} r={r2(junctionDiameter(sw) / 2)} fill={stroke} />)}
       <CapShape cap={conn.startCap} at={route.points[0]!} angle={endAngle(route, true)} color={stroke} sw={sw} bg={bg} />
       <CapShape cap={conn.endCap} at={route.points[route.points.length - 1]!} angle={endAngle(route, false)} color={stroke} sw={sw} bg={bg} />
       {conn.text && !hideLabel && <Label conn={conn} route={route} color={colors.text} bg={bg} />}

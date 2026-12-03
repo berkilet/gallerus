@@ -40,6 +40,7 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Icons**: the library's "İkonlar" section and search (Turkish or English words: "terazi", "sözleşme", "building").
 - **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
 - **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG, with a live preview and the output size/page count. Enter exports, Esc closes; the last settings are remembered.
+- **Arrows that share a path**: when arrows split from a shared trunk or run along the same stretch in opposite directions, selecting one shows a small toggle in its toolbar: "Ayrılma noktalarını göster" (a dot where they split) and "Zıt yönlü okları ayır" (opposite arrows side by side). Both are per document, off by default, and also in the inspector's "Belge" section and the command palette.
 - **Copy to clipboard** (Ctrl+Shift+C, File menu, command palette, export dialog): the selection — or the whole page — as a sharp PNG (2x, white background, 16 px margin) to paste straight into Word, Outlook or PowerPoint. It pastes at its on-screen size. Ctrl+C still copies elements inside the app.
 
 ## Keyboard shortcuts

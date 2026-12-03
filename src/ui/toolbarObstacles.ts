@@ -1,6 +1,6 @@
 /** Screen rectangles of the visible elements the context toolbar should not cover (POLISH 2.1). */
 import { labelBox } from '../connectors/ConnectorSvg';
-import { computeRoute } from '../connectors/route';
+import { drawnRoute } from '../connectors/overlap';
 import { isContainer } from '../model/defaults';
 import { elementBounds } from '../model/geometry';
 import type { Rect, TaslakDocument } from '../model/types';
@@ -24,7 +24,7 @@ export function toolbarObstacles(doc: TaslakDocument, skip: Set<string>, v: View
     if (skip.has(el.id)) continue;
     if (el.type === 'connector') {
       // Each segment as a thin band (a bounding box of a long diagonal line would block far too much).
-      const route = computeRoute(el, doc);
+      const route = drawnRoute(el, doc);
       const pts = route.points;
       for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1]!, b = pts[i]!;
