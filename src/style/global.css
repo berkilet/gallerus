@@ -32,7 +32,7 @@ button { font: inherit; color: inherit; }
   border-bottom: 1px solid var(--tk-bar-border);
 }
 .module-bar__brand { display: flex; align-items: center; gap: var(--tk-space-sm); font-weight: 700; letter-spacing: -0.01em; font-size: var(--tk-font-size-lg); }
-.module-bar__brand img, .module-bar__brand svg { width: 22px; height: 22px; border-radius: 6px; }
+.module-bar__brand img, .module-bar__brand svg { width: 24px; height: 24px; }
 .module-bar__section { display: flex; align-items: center; gap: var(--tk-space-xs); }
 .module-bar__center { flex: 1; display: flex; justify-content: center; }
 .module-bar__sep { width: 1px; height: 20px; background: var(--tk-border); margin: 0 var(--tk-space-xs); }

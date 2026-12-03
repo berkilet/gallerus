@@ -40,13 +40,13 @@ jobs:
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item src-tauri/target/release/taslak.exe "out/Taslak-$version-portable.exe"
-          Compress-Archive -Path "out/Taslak-$version-portable.exe" -DestinationPath "out/Taslak-$version-portable.zip"
+          Copy-Item src-tauri/target/release/taslak.exe "out/Diyagram-Olusturucu-$version-portable.exe"
+          Compress-Archive -Path "out/Diyagram-Olusturucu-$version-portable.exe" -DestinationPath "out/Diyagram-Olusturucu-$version-portable.zip"
           Get-ChildItem out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: taslak-windows-portable
+          name: diyagram-olusturucu-windows-portable
           path: out/*
 
       - name: Publish release
@@ -55,9 +55,9 @@ jobs:
         with:
           files: out/*
           body: |
-            **Taslak — taşınabilir Windows sürümü (kurulum ve yönetici izni gerekmez)**
+            **Diyagram Oluşturucu — taşınabilir Windows sürümü (kurulum ve yönetici izni gerekmez)**
 
-            1. `Taslak-…-portable.exe` dosyasını indirin (veya `.zip`'i indirip çıkarın) ve istediğiniz klasöre koyun (ör. Masaüstü veya Belgeler).
+            1. `Diyagram-Olusturucu-…-portable.exe` dosyasını indirin (veya `.zip`'i indirip çıkarın) ve istediğiniz klasöre koyun (ör. Masaüstü veya Belgeler).
             2. Çift tıklayın. Windows "Bilgisayarınız korundu" uyarısı gösterirse **Ek bilgi → Yine de çalıştır** deyin (uygulama dijital olarak imzalı değil; yönetici izni istemez).
             3. Ayarlar ve son dosyalar exe'nin yanındaki `Taslak-Data` klasörüne, o klasöre yazılamıyorsa `%APPDATA%\app.taslak.desktop` altına kaydedilir.
 

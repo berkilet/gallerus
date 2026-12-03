@@ -1,7 +1,7 @@
 import type { MessageKey } from './tr';
 
 export const en: Record<MessageKey, string> = {
-  "app.name": "Taslak",
+  "app.name": "Diyagram Oluşturucu",
   "app.untitled": "Untitled",
   "mode.diagram": "Diagram",
   "mode.wireframe": "Wireframe",
@@ -81,7 +81,7 @@ export const en: Record<MessageKey, string> = {
   "menu.saveAs": "Save as…",
   "menu.export": "Export…",
   "file.saveFailed": "Could not save: {error}",
-  "file.filterName": "Taslak document",
+  "file.filterName": "Diyagram Oluşturucu document",
   "file.unsavedTitle": "Unsaved changes",
   "file.unsavedTab": "Changes in \"{name}\" are not saved. Close anyway?",
   "file.unsavedApp": "There are unsaved changes. Quit anyway?",

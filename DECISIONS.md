@@ -126,3 +126,6 @@ Principle: everything needed to understand a control stays (labels, tooltips wit
 - **SVG export** is the same model → SVG output with the used fonts embedded as base64 `@font-face`, so the file looks right on machines without the fonts. Transparent background is allowed.
 - **Multi-page PDF**: when the document has frames (frame shapes or wireframe device frames), PDF export offers "Çerçeve başına sayfa": one page per top-level frame, in reading order (rows top to bottom, then left to right), each page with the frame, its contents and the connectors that stay inside it. Fonts are registered once per PDF. A selected container is exported with its contents.
 
+## Product name and icon
+- The product is called **Diyagram Oluşturucu** (window title, start screen brand, WebView2 error box, PDF metadata, file dialog filter). The code name `taslak` stays for the exe, the `.taslak` file format, the `Taslak-Data` folder and the identifier `app.taslak.desktop`, so existing files, settings and host integrations keep working.
+- The app icon is the user-supplied navy/gold flowchart tile: cropped to the tile, corners made transparent, all sizes generated with `tauri icon`; `public/icon.png` is the in-app/brand version.

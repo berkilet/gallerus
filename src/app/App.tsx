@@ -69,7 +69,7 @@ export function App() {
     <div className="app" data-mode={s.mode}>
       <ModuleBar
         appName={t('app.name')}
-        appIcon="/icon.svg"
+        appIcon="/icon.png"
         modules={s.modules.modules}
         position={s.modules.position}
         onLaunch={(m) => void s.launchModule(m)}

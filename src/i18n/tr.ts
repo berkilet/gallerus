@@ -1,6 +1,6 @@
 /** Turkish strings (default). Every user-visible string lives in the i18n files. */
 export const tr = {
-  "app.name": "Taslak",
+  "app.name": "Diyagram Oluşturucu",
   "app.untitled": "Adsız",
   "mode.diagram": "Diyagram",
   "mode.wireframe": "Wireframe",
@@ -80,7 +80,7 @@ export const tr = {
   "menu.saveAs": "Farklı kaydet…",
   "menu.export": "Dışa aktar…",
   "file.saveFailed": "Kaydedilemedi: {error}",
-  "file.filterName": "Taslak belgesi",
+  "file.filterName": "Diyagram Oluşturucu belgesi",
   "file.unsavedTitle": "Kaydedilmemiş değişiklikler",
   "file.unsavedTab": "\"{name}\" içindeki değişiklikler kaydedilmedi. Yine de kapatılsın mı?",
   "file.unsavedApp": "Kaydedilmemiş değişiklikler var. Yine de çıkılsın mı?",

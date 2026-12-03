@@ -72,6 +72,6 @@ export async function renderPdfPages(doc: TaslakDocument, opts: PdfOptions, page
     const el = new DOMParser().parseFromString(out.svg, 'image/svg+xml').documentElement as unknown as SVGElement;
     await svg2pdf(el as unknown as Element, pdf, { x: L.x, y: L.y, width: L.w, height: L.h });
   }
-  pdf!.setProperties({ title: 'Taslak', creator: 'Taslak' });
+  pdf!.setProperties({ title: 'Diyagram Oluşturucu', creator: 'Diyagram Oluşturucu' });
   return new Uint8Array(pdf!.output('arraybuffer'));
 }
