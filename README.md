@@ -1,9 +1,9 @@
-# Taslak
+# Diyagram Oluşturucu
 
-Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
+Product name **Diyagram Oluşturucu** (code name `taslak`: exe, `.taslak` file format, `Taslak-Data` folder). Whimsical-style desktop app for diagrams, wireframes and cards (Tauri 2 + React + React Flow). Fully offline.
 The project brief is in [SPEC.md](SPEC.md); design decisions in [DECISIONS.md](DECISIONS.md); host-launcher integration in [INTEGRATION.md](INTEGRATION.md).
 
-**Status:** Phase 6 (start screen, templates, command palette, autosave) complete.
+**Status:** Phase 7 (charts, icons, SVG / multi-page PDF, diagram from text) complete. Windows builds: `.github/workflows/release.yml` (portable exe; a `v*` tag publishes a release).
 
 ## Requirements
 - Node.js LTS (22+), npm

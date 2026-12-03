@@ -146,6 +146,7 @@ The frontend reaches these only through `read_data_file` / `write_data_file` / `
 - File dialogs and all file writes happen inside Taslak; the host never needs to provide paths except `--file`.
 
 ## Changelog
+- **Name / icon:** product name "Diyagram Oluşturucu" (window title, `productName`), new app icon. Unchanged for hosts: exe `taslak.exe`, `.taslak` files, `Taslak-Data`, identifier `app.taslak.desktop`. Release workflow names the copy `Diyagram-Olusturucu-<version>-portable.exe`.
 - **Phase 7:** optional element fields `chart` (`kind`, `labels`, `series`, `showValues`) and `icon` (Lucide name) with new shape kinds `chart` and `icon` — additive, schema version unchanged. Export adds SVG and one-page-per-frame PDF. No new host-facing settings or capabilities.
 - **Phase 6:** data folder gains `recent.json`, `templates/`, `recovery/` (see §5) and four restricted data-file commands; optional document field `meta` (`title`, `category`, `mode`) — additive, schema version unchanged. Closing the window also writes the recovery file before the unsaved-changes prompt.
 - **Phase 5:** cards (`card` with `body` rich-text JSON, `labels`, `due`, `assignee`, `stripe`) and kanban `column` — additive, schema version unchanged. Inter italic (400/700) added to the bundled fonts.

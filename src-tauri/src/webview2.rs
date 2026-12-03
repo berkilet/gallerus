@@ -31,8 +31,8 @@ pub fn is_installed() -> bool {
 #[cfg(windows)]
 pub fn show_missing_message() {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
-    let title = "Taslak başlatılamadı";
-    let body = "Taslak, Microsoft Edge WebView2 çalışma zamanına ihtiyaç duyar ancak bu bilgisayarda bulunamadı.\n\n\
+    let title = "Diyagram Oluşturucu başlatılamadı";
+    let body = "Diyagram Oluşturucu, Microsoft Edge WebView2 çalışma zamanına ihtiyaç duyar ancak bu bilgisayarda bulunamadı.\n\n\
 Lütfen aşağıdaki adresten \"Evergreen\" çalışma zamanını yükleyip uygulamayı yeniden başlatın:\n\
 https://developer.microsoft.com/microsoft-edge/webview2/";
     let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
