@@ -1,6 +1,7 @@
 /** Built-in templates: the generated `.taslak` files, bundled as text and parsed on demand. */
 import { deserialize } from '../model/document';
 import type { DocumentMeta, TaslakDocument } from '../model/types';
+import { rebaseSampleDates } from './sampleDates';
 
 const files = import.meta.glob('./files/*.taslak', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
@@ -28,7 +29,8 @@ export function builtinTemplates(): TemplateEntry[] {
       id,
       builtin: true,
       meta: { title: parsed.meta?.title ?? id, category: parsed.meta?.category ?? 'diagram', ...parsed.meta },
-      doc: () => deserialize(text),
+      // Sample dates are moved to today on every open (TARIH.md 2.2), so a gallery left open past midnight stays current.
+      doc: () => deserialize(rebaseSampleDates(text)),
     };
   });
 }

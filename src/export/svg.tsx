@@ -159,6 +159,13 @@ export function buildSvg(doc: TaslakDocument, opts: SvgExportOptions, fontCss = 
   return { svg, width: box.w, height: box.h, fonts: usedFonts(body) };
 }
 
+/** Adds a font <style> block to a built SVG (saves rendering the elements a second time). */
+export function injectFontCss(svg: string, fontCss: string): string {
+  if (!fontCss) return svg;
+  const end = svg.indexOf('>');
+  return `${svg.slice(0, end + 1)}<defs><style>${fontCss}</style></defs>${svg.slice(end + 1)}`;
+}
+
 /** @font-face rules with base64 TTF data so an SVG <img> renders with the exact app fonts. */
 export async function fontFaceCss(fonts: UsedFont[]): Promise<string> {
   const rules = await Promise.all(

@@ -15,6 +15,7 @@ import { useApp } from '../store/appStore';
 import { FONT_FAMILIES, type FontKey, type FontWeight } from '../text/fonts';
 import { ColorPicker } from './ColorPicker';
 import { ConnectorToolbar } from './ConnectorToolbar';
+import { CardToolbarButtons } from './CardEditors';
 import { autoLayoutActive } from './Inspector';
 import type { ConnectorElement, Rect, TaslakDocument } from '../model/types';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -202,6 +203,12 @@ export function ContextToolbar() {
       >
         <ColorPicker style={style} showFill={showFill} onChange={(p) => apply(p, 'Renk')} />
       </Pop>
+      {els.every((e) => e.type === 'shape' && e.shape === 'card') && (
+        <>
+          <span className="ctx-sep" />
+          <CardToolbarButtons ids={selection} />
+        </>
+      )}
       {special ? (
         <>
           {single?.type === 'shape' && single.shape === 'chart' && (

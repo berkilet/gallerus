@@ -59,6 +59,8 @@ import { ElementNode } from './ElementNode';
 import { bufferTyped, setEditIntent, toolKeysFor, useTool, type Tool } from './tools';
 import { hit, withKey } from '../shortcuts/registry';
 import { useApp } from '../store/appStore';
+import { copyImage, imageSignature } from '../export/clipboard';
+import { cardIds, setPriority } from '../store/cardCommands';
 import { createWf } from '../model/wireframe';
 
 /** Dot spacing: 3 × the 8px grid unit. */
@@ -175,7 +177,8 @@ function createForTool(tool: Tool, x: number, y: number): Element | null {
   if (tool === 'text') return createText(x, y);
   if (tool.startsWith('wf:')) return createWf(tool.slice(3) as WfComponent, x, y);
   if (tool === 'card') {
-    const c = createShape('card', x, y, { text: '' });
+    // Plain card (KART.md 3.1): title only; the title is selected so typing replaces it.
+    const c = createShape('card', x, y);
     fitTextHeight(c);
     return c;
   }
@@ -412,7 +415,7 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       addElements(store, [el]);
       if (isBox(el) && !isContainer(el)) reparentMoved(store, [el.id]);
       if (edit) {
-        setEditIntent({ type: 'end' });
+        setEditIntent({ type: el.type === 'shape' && el.shape === 'card' && el.text ? 'selectAll' : 'end' });
         startEditing(el.id);
       } else {
         store.endGesture();
@@ -438,7 +441,8 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       const target = e.target as HTMLElement;
       if (!target.classList.contains('react-flow__pane')) return;
       const p = rf.screenToFlowPosition({ x: e.clientX, y: e.clientY });
-      createAt(createShape('roundRect', p.x, p.y, { style: modeStyle() as ElementStyle }), true);
+      // Card mode makes a plain card; elsewhere a rounded box.
+      createAt(useApp.getState().mode === 'card' ? createForTool('card', p.x, p.y)! : createShape('roundRect', p.x, p.y, { style: modeStyle() as ElementStyle }), true);
     },
     [rf, createAt],
   );
@@ -490,7 +494,12 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
         const els = withDescendants(s.doc, sel).map((id) => s.doc.elements[id]).filter((x): x is Element => !!x).sort((a, b) => a.z - b.z);
         if (!els.length) return;
         e.preventDefault();
+        // Elements stay in the app; the system clipboard gets a picture for Word, Outlook, PowerPoint (PANO.md).
         clipboard.copyElements(els);
+        copyImage(s.doc, sel).catch((err) => {
+          console.error(err);
+          useApp.getState().showToast(t('clipboard.failed'), 'error', { ms: 4000 });
+        });
         if (hit(e, 'cut')) deleteElements(store, sel);
         return;
       }
@@ -549,6 +558,15 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       if (hit(e, 'fit')) {
         e.preventDefault();
         return fitDocument(rf, store);
+      }
+      // Card priority: 1 low, 2 medium, 3 high, 0 none (KART.md 3.6) — before "typing starts editing".
+      const prio = hit(e, 'prio-low') ? 'low' : hit(e, 'prio-medium') ? 'medium' : hit(e, 'prio-high') ? 'high' : hit(e, 'prio-none') ? null : undefined;
+      if (prio !== undefined && !useInteraction.getState().picker) {
+        const cards = cardIds(s.doc, sel);
+        if (cards.length) {
+          e.preventDefault();
+          return setPriority(store, cards, prio);
+        }
       }
       // Typing with one element selected edits its text directly (takes precedence over tool letters).
       if (sel.length === 1 && e.key.length === 1 && e.key !== ' ') {
@@ -616,13 +634,28 @@ function FlowCanvas({ store, theme }: { store: DocStore; theme: ChromeTheme }) {
       if (isTypingTarget(e.target) || store.getState().editingId || document.querySelector('.popover, .dialog')) return;
       e.preventDefault();
       const text = e.clipboardData?.getData('text/plain') ?? '';
-      if (clipboard.preferSystemText(text)) {
-        const intent = pasteIntent(text);
-        if (intent.kind === 'mermaid') return useApp.getState().openMermaid(text);
-        if (intent.kind === 'chart') return insertCentered([createShape('chart', 0, 0, { chart: intent.chart })], 'Grafik yapıştır');
-        return insertCentered([pastedText(text)], 'Yapıştır');
-      }
-      const { elements: els, offset } = clipboard.readElements(text);
+      const file = [...(e.clipboardData?.items ?? [])].find((it) => it.kind === 'file' && it.type.startsWith('image/'))?.getAsFile() ?? null;
+      const writing = clipboard.isWritingImage();
+      const decide = (image: 'none' | 'own' | 'foreign') => {
+        const source = clipboard.pasteSource({ text, image, writing });
+        if (source === 'text') {
+          const intent = pasteIntent(text);
+          if (intent.kind === 'mermaid') return useApp.getState().openMermaid(text);
+          if (intent.kind === 'chart') return insertCentered([createShape('chart', 0, 0, { chart: intent.chart })], 'Grafik yapıştır');
+          return insertCentered([pastedText(text)], 'Yapıştır');
+        }
+        if (source === 'elements') pasteElements();
+      };
+      if (!file || writing || text.trim()) return decide(file ? 'foreign' : 'none');
+      // Only a picture: ours (from Ctrl+C) means "paste the elements", anyone else's means nothing.
+      void (async () => {
+        const own = await clipboard.ownImageSig();
+        const sig = own ? await imageSignature(file).catch(() => null) : null;
+        decide(clipboard.sameImage(own, sig) ? 'own' : 'foreign');
+      })();
+    };
+    const pasteElements = () => {
+      const { elements: els, offset } = clipboard.readElements();
       if (!els.length) return;
       const copies = cloneElements(els, offset, offset, store.getState().doc);
       addElements(store, copies, 'Yapıştır');

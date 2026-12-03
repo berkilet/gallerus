@@ -1,5 +1,5 @@
 /** SVG → PNG/JPG via an <img> drawn on a scaled canvas (SPEC 9). Browser only. */
-import { backgroundColor, buildSvg, fontFaceCss, type SvgExportOptions } from './svg';
+import { backgroundColor, buildSvg, fontFaceCss, injectFontCss, type SvgExportOptions } from './svg';
 import type { TaslakDocument } from '../model/types';
 import { dpiForScale, withPhys } from './png';
 
@@ -22,11 +22,11 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function renderRaster(doc: TaslakDocument, opts: RasterOptions): Promise<Uint8Array | null> {
-  const probe = buildSvg(doc, opts);
-  if (!probe) return null;
-  const css = await fontFaceCss(probe.fonts);
-  const out = buildSvg(doc, opts, css)!;
-  const url = URL.createObjectURL(new Blob([out.svg], { type: 'image/svg+xml;charset=utf-8' }));
+  // One render of the elements; the fonts they use are added afterwards.
+  const out = buildSvg(doc, opts);
+  if (!out) return null;
+  const svg = injectFontCss(out.svg, await fontFaceCss(out.fonts));
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = await loadImage(url);
     // Give the embedded fonts one frame to settle inside the SVG document before drawing.

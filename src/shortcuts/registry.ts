@@ -42,7 +42,7 @@ export const SHORTCUTS = [
   { id: 'select-all', category: 'basic', label: 'sc.selectAll', keys: ['Ctrl+A'] },
   { id: 'delete', category: 'basic', label: 'sc.delete', keys: ['Delete', 'Backspace'] },
   { id: 'deselect', category: 'basic', label: 'sc.deselect', keys: ['Esc'] },
-  { id: 'copy', category: 'basic', label: 'sc.copy', keys: ['Ctrl+C'], words: 'kopyala copy' },
+  { id: 'copy', category: 'basic', label: 'sc.copy', keys: ['Ctrl+C'], words: 'kopyala copy word outlook powerpoint görsel' },
   { id: 'cut', category: 'basic', label: 'sc.cut', keys: ['Ctrl+X'] },
   { id: 'paste', category: 'basic', label: 'sc.paste', keys: ['Ctrl+V'], words: 'excel grafik chart' },
   // Drawing
@@ -90,17 +90,23 @@ export const SHORTCUTS = [
   { id: 'close-tab', category: 'file', label: 'sc.closeTab', keys: ['Ctrl+W'] },
   { id: 'next-tab', category: 'file', label: 'sc.nextTab', keys: ['Ctrl+Tab', 'Ctrl+Shift+Tab'] },
   { id: 'export', category: 'file', label: 'menu.export', keys: ['Ctrl+Shift+E'], words: 'png pdf svg jpg' },
-  { id: 'copy-image', category: 'file', label: 'clipboard.copy', keys: ['Ctrl+Shift+C'], words: 'kopyala görsel word outlook' },
+  { id: 'copy-image', category: 'file', label: 'clipboard.copy', keys: ['Ctrl+Shift+C'], words: 'panoya kopyala görsel kopyala word outlook powerpoint' },
   // Wireframe
   { id: 'wf-button', category: 'wireframe', label: 'wf.button', keys: ['B'], tool: 'wf:button', modes: ['wireframe'] },
   { id: 'wf-input', category: 'wireframe', label: 'wf.input', keys: ['I'], tool: 'wf:input', modes: ['wireframe'] },
   { id: 'wf-image', category: 'wireframe', label: 'wf.image', keys: ['X'], tool: 'wf:image', modes: ['wireframe'] },
+  { id: 'wf-date', category: 'wireframe', label: 'sc.wfDate', keys: [], gesture: 'sc.g.click', modes: ['wireframe'], words: 'tarih takvim date calendar' },
   { id: 'wf-avatar', category: 'wireframe', label: 'wf.avatar', keys: ['O'], tool: 'wf:avatar', modes: ['wireframe'] },
   // Cards
   { id: 'card', category: 'card', label: 'card.plain', keys: ['C'], tool: 'card', modes: ['card'] },
   { id: 'column', category: 'card', label: 'card.column', keys: ['S'], tool: 'column', modes: ['card'], words: 'kanban sütun' },
   { id: 'card-editor', category: 'card', label: 'sc.cardEditor', keys: [], gesture: 'sc.g.dblclick', modes: ['card'] },
   { id: 'checklist', category: 'card', label: 'sc.checklist', keys: [], gesture: 'sc.g.click', modes: ['card'] },
+  { id: 'prio-high', category: 'card', label: 'sc.prioHigh', keys: ['3'], modes: ['card'], words: 'öncelik yüksek acil priority' },
+  { id: 'prio-medium', category: 'card', label: 'sc.prioMedium', keys: ['2'], modes: ['card'], words: 'öncelik orta priority' },
+  { id: 'prio-low', category: 'card', label: 'sc.prioLow', keys: ['1'], modes: ['card'], words: 'öncelik düşük priority' },
+  { id: 'prio-none', category: 'card', label: 'sc.prioNone', keys: ['0'], modes: ['card'], words: 'öncelik yok kaldır priority' },
+  { id: 'card-field', category: 'card', label: 'sc.cardField', keys: [], gesture: 'sc.g.click', modes: ['card'], words: 'etiket tarih kişi bayrak öncelik' },
 ] as const satisfies readonly Shortcut[];
 
 export type ShortcutId = (typeof SHORTCUTS)[number]['id'];

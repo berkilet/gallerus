@@ -1,10 +1,12 @@
 /**
  * Built-in templates (SPEC 8) with realistic Turkish content. `npm run templates` (a Vitest task) turns these
- * builders into ordinary `.taslak` files in src/templates/files; the app only ships those files.
+ * builders into ordinary `.taslak` files in src/templates/files; the app only ships those files. Dates and case
+ * numbers come from `sample` (relative to today; see sampleDates.ts), never written out.
  */
 import type { ShapeElement, TaslakDocument } from '../model/types';
 import type { Hue } from '../style/palette';
 import { arrange, arrangeMind, Builder, bullets, hue, para, todo } from './builder';
+import { sample } from './sampleDates';
 
 export interface TemplateDef {
   id: string;
@@ -368,9 +370,9 @@ async function dashboard() {
     style: { color: 'gray' },
     cells: [
       ['Dosya', 'Müvekkil', 'Durum', 'Sonraki işlem'],
-      ['2025/112', 'Anadolu Enerji A.Ş.', 'Tahkikat', '18.01.2027'],
-      ['2025/087', 'Nordic Partners GmbH', 'Arabuluculuk', '21.01.2027'],
-      ['2024/451', 'Liman İşletme Ltd.', 'İstinaf', '02.04.2025'],
+      [sample.caseNo(0, 112), 'Anadolu Enerji A.Ş.', 'Tahkikat', sample.tr(5)],
+      [sample.caseNo(0, 87), 'Nordic Partners GmbH', 'Arabuluculuk', sample.tr(8)],
+      [sample.caseNo(1, 451), 'Liman İşletme Ltd.', 'İstinaf', sample.tr(-45)],
     ],
   });
   b.inside(br, ...kids, table);
@@ -407,16 +409,16 @@ async function kanban() {
   const b = new Builder('kanban');
   const cols: [string, Hue][] = [['Yapılacak', 'gray'], ['Devam ediyor', 'blue'], ['İncelemede', 'orange'], ['Tamamlandı', 'green']];
   const [todoC, doing, review, done] = cols.map(([t, c], i) => b.shape('column', i * 320, 0, t, { style: { color: c } }));
-  b.card(todoC!, 'Müvekkil görüşmesini planla', { labels: [{ text: 'Müvekkil', color: 'blue' }], due: '2027-01-18' });
+  b.card(todoC!, 'Müvekkil görüşmesini planla', { labels: [{ text: 'Müvekkil', color: 'blue' }], due: sample.iso(6) });
   b.card(todoC!, 'Vekâletnameyi güncelle', { assignee: 'Deniz Şahin' });
-  b.card(todoC!, 'Bilirkişi raporuna itiraz', { labels: [{ text: 'Acil', color: 'red' }], due: '2027-01-14', stripe: true, style: { color: 'red' } });
+  b.card(todoC!, 'Bilirkişi raporuna itiraz', { labels: [{ text: 'Acil', color: 'red' }], due: sample.iso(2), stripe: true, style: { color: 'red' } });
   b.card(doing!, 'Kira sözleşmesi revizyonu', {
     labels: [{ text: 'Sözleşme', color: 'purple' }],
     assignee: 'Can Öztürk',
     body: todo([['Kira artış maddesi', true], ['Teminat bedeli', false], ['Tahliye taahhüdü', false]]),
   });
   b.card(doing!, 'KVKK aydınlatma metni', { body: [para('Web sitesi ve mobil uygulama için ayrı metin hazırlanacak.')], assignee: 'Ayşe Yılmaz' });
-  b.card(review!, 'Hisse devir sözleşmesi', { labels: [{ text: 'Şirketler', color: 'teal' }], due: '2027-01-21', assignee: 'Murat Demir' });
+  b.card(review!, 'Hisse devir sözleşmesi', { labels: [{ text: 'Şirketler', color: 'teal' }], due: sample.iso(9), assignee: 'Murat Demir' });
   b.card(done!, 'Ticaret sicil tescili', { body: todo([['Genel kurul kararı', true], ['Sicil başvurusu', true]]) });
   b.card(done!, 'Ön inceleme duruşması', { labels: [{ text: 'Dava', color: 'orange' }] });
   return b.doc(K('Kanban panosu'));
@@ -424,7 +426,7 @@ async function kanban() {
 
 async function meetingNotes() {
   const b = new Builder('toplanti-notu');
-  b.card(null, 'Haftalık ekip toplantısı · 12.01.2027', {
+  b.card(null, `Haftalık ekip toplantısı · ${sample.tr(-2)}`, {
     x: 0,
     y: 0,
     w: 360,
@@ -434,16 +436,16 @@ async function meetingNotes() {
     body: [
       { type: 'p', content: [{ text: 'Katılımcılar: ', marks: ['b'] }, { text: 'Ayşe, Can, Deniz, Murat' }] },
       { type: 'p', content: [{ text: 'Gündem', marks: ['b'] }] },
-      bullets(['Açık dosyaların durumu', 'Yeni müvekkil başvuruları', 'Ocak ayı faturalandırma']),
+      bullets(['Açık dosyaların durumu', 'Yeni müvekkil başvuruları', 'Bu ayın faturalandırması']),
       { type: 'p', content: [{ text: 'Kararlar', marks: ['b'] }] },
       { type: 'ol', items: [[{ text: 'Duruşma takvimi her pazartesi güncellenecek.' }], [{ text: 'Faturalar ayın 25’inde kesilecek.' }]] },
     ],
   });
   const cols: [string, Hue][] = [['Aksiyonlar', 'blue'], ['Takipte', 'orange'], ['Tamamlandı', 'green']];
   const [a, f, d] = cols.map(([t, c], i) => b.shape('column', 420 + i * 320, 0, t, { style: { color: c } }));
-  b.card(a!, 'Duruşma takvimini paylaş', { assignee: 'Deniz Şahin', due: '2027-01-17' });
+  b.card(a!, 'Duruşma takvimini paylaş', { assignee: 'Deniz Şahin', due: sample.iso(3) });
   b.card(a!, 'Yeni müvekkil sözleşmeleri', { assignee: 'Can Öztürk', body: todo([['Ücret sözleşmesi', false], ['Vekâletname', false]]) });
-  b.card(f!, 'Ocak faturaları', { assignee: 'Murat Demir', due: '2027-01-25', labels: [{ text: 'Finans', color: 'green' }] });
+  b.card(f!, 'Aylık faturalar', { assignee: 'Murat Demir', due: sample.iso(11), labels: [{ text: 'Finans', color: 'green' }] });
   b.card(d!, 'Dosya durum raporu', { assignee: 'Ayşe Yılmaz' });
   return b.doc(K('Toplantı notu ve aksiyon panosu'));
 }

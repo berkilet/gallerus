@@ -33,7 +33,7 @@ Output: `src-tauri/target/release/taslak.exe` (Windows). No installer; copy it a
 `taslak.exe [--theme=light|dark|system] [--file=<path.taslak>] [--settings=<path.json>]` — unknown arguments are ignored.
 
 ## Start screen
-New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder.
+New tabs open on the start screen: blank canvas per mode, recent files, the template gallery (16 built-in templates + your own) and, after a crash or an unsaved close, the recovery offer. Unsaved work is autosaved every 30 seconds to the data folder. The start screen follows the light / dark theme, and sample dates in templates and library items are always around today.
 
 ## Charts, icons and diagrams from text
 - **Charts**: copy two or more columns in Excel and paste them on the canvas (Ctrl+V) — a column chart appears; double-click it to edit the data or switch to bar, line, area, pie or donut. Charts are also in the library.
@@ -41,7 +41,8 @@ New tabs open on the start screen: blank canvas per mode, recent files, the temp
 - **Diagram from text**: File → "Metinden diyagram…" (or paste) accepts a Mermaid flowchart (`flowchart TD`, `A[Başvuru] --> B{Uygun mu?}`, `subgraph … end`).
 - **Export**: PNG, JPG, PDF (vector; one page per frame if wanted) and SVG, with a live preview and the output size/page count. Enter exports, Esc closes; the last settings are remembered.
 - **Arrows that share a path**: when arrows split from a shared trunk or run along the same stretch in opposite directions, selecting one shows a small toggle in its toolbar: "Ayrılma noktalarını göster" (a dot where they split) and "Zıt yönlü okları ayır" (opposite arrows side by side). Both are per document, off by default, and also in the inspector's "Belge" section and the command palette.
-- **Copy to clipboard** (Ctrl+Shift+C, File menu, command palette, export dialog): the selection — or the whole page — as a sharp PNG (2x, white background, 16 px margin) to paste straight into Word, Outlook or PowerPoint. It pastes at its on-screen size. Ctrl+C still copies elements inside the app.
+- **Cards**: a new card is just a title. Select it and click its label, date, flag or avatar to change it, or use the faint "Etiket / Tarih / Kişi / Öncelik" buttons below it for what is missing (also in the card toolbar, for several cards at once). Keys **1 / 2 / 3** set low / medium / high priority, **0** removes it; the priority colours the card's top strip and flag.
+- **Ctrl+C into Word, Outlook, PowerPoint**: Ctrl+C copies the selection twice — as editable elements inside the app (Ctrl+V in any tab) and as a sharp PNG picture on the system clipboard (2x, white background, 16 px margin, sized like the 100 % view), so Ctrl+V in Word, Outlook, PowerPoint or Teams pastes the drawing. No element data ever reaches the system clipboard. **Görsel olarak kopyala** (File menu, command palette, export dialog, Ctrl+Shift+C) copies only the picture: the selection, or the whole page when nothing is selected.
 
 ## Keyboard shortcuts
 Press **F1** (or the ? icon at the top right) for the searchable shortcut guide inside the app.
@@ -59,7 +60,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | Ctrl+A | Select all |
 | Delete / Backspace | Delete |
 | Esc | Clear selection |
-| Ctrl+C | Copy elements |
+| Ctrl+C | Copy (pastes into Word and Outlook as a picture) |
 | Ctrl+X | Cut |
 | Ctrl+V | Paste (an Excel table becomes a chart) |
 
@@ -122,7 +123,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | Ctrl+W | Close tab |
 | Ctrl+Tab / Ctrl+Shift+Tab | Next, previous tab |
 | Ctrl+Shift+E | Export |
-| Ctrl+Shift+C | Copy to clipboard |
+| Ctrl+Shift+C | Copy as image |
 
 ### Wireframe
 | Keys | Action |
@@ -130,6 +131,7 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | B | Button |
 | I | Input |
 | X | Image |
+| click | Open the calendar of a date picker |
 | O | Avatar |
 
 ### Cards
@@ -139,6 +141,11 @@ Press **F1** (or the ? icon at the top right) for the searchable shortcut guide 
 | S | Column |
 | double-click | Open the card editor |
 | click | Tick a checklist box |
+| 3 | Card priority: high |
+| 2 | Card priority: medium |
+| 1 | Card priority: low |
+| 0 | Remove card priority |
+| click | Edit a card’s label, date, person or flag |
 <!-- shortcuts:end -->
 
 ## Architecture (summary)

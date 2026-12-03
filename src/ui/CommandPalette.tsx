@@ -61,7 +61,7 @@ function commands(): PaletteItem[] {
     cmd('from-text', t('menu.fromText'), () => s.openMermaid(), undefined, 'mermaid metin text kod diyagram akış flowchart'),
     cmd('shortcuts', t('help.shortcuts'), () => s.setGuideOpen(true), keyText('shortcuts'), '/yardım yardım kısayollar kısayol klavye tuşlar help shortcuts keyboard keys f1'),
     cmd('export', t('menu.export'), () => s.setExportOpen(true), keyText('export'), 'export'),
-    cmd('copy-image', t('clipboard.copy'), () => void s.copyImage(), keyText('copy-image'), 'panoya kopyala kopyala görsel resim clipboard copy image word yapıştır'),
+    cmd('copy-image', t('clipboard.copy'), () => void s.copyImage(), keyText('copy-image'), 'panoya kopyala görsel kopyala görsel olarak kopyala resim clipboard copy image word outlook powerpoint yapıştır'),
     cmd('new', t('menu.new'), s.newTab, keyText('new'), 'new yeni sekme belge'),
     cmd('open', t('menu.open'), () => void s.openWithDialog(), keyText('open'), 'open dosya'),
     cmd('save', t('menu.save'), () => void s.save(), keyText('save'), 'save'),

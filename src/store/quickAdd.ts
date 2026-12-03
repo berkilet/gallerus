@@ -3,11 +3,11 @@
  * Used by the "+" buttons and Ctrl+Arrow. One undo step.
  */
 import { opposite } from '../connectors/anchors';
-import { boundEnd, createConnector, isBox, snap } from '../model/defaults';
+import { boundEnd, createConnector, createShape, isBox, snap } from '../model/defaults';
 import { elementBounds, type Point } from '../model/geometry';
 import { uid } from '../model/ids';
 import type { BoxElement, Rect, Side, TaslakDocument } from '../model/types';
-import { addElements } from './commands';
+import { addElements, fitTextHeight } from './commands';
 import type { DocStore } from './docStore';
 
 export const QUICK_GAP = 64;
@@ -46,6 +46,13 @@ export function quickAdd(store: DocStore, sourceId: string, side: Side, at?: Poi
   const r = quickAddRect(doc, src, side, at);
   const copy: BoxElement = { ...structuredClone(src), id: uid(), x: r.x, y: r.y, rotation: 0, text: '', groupId: null, locked: false };
   if (copy.type === 'text') copy.h = src.h;
+  // A card's neighbour starts plain (KART.md 3.1): no labels, date, person, priority, strip or body.
+  if (copy.type === 'shape' && copy.shape === 'card') {
+    const plain = createShape('card', 0, 0);
+    Object.assign(copy, { text: plain.text, body: [], labels: [], style: { ...copy.style, color: plain.style.color } });
+    for (const k of ['due', 'assignee', 'priority', 'stripe'] as const) delete copy[k];
+    fitTextHeight(copy);
+  }
   // For a dragged "+" the entry side faces the source.
   let endSide = opposite(side);
   if (at) {

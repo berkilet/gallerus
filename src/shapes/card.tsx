@@ -5,7 +5,6 @@
 import type { ReactNode } from 'react';
 import { checklistProgress, type RichDoc } from '../model/rich';
 import type { ShapeElement } from '../model/types';
-import { mix } from '../style/color';
 import { PALETTE, type Hue, type ThemeName } from '../style/palette';
 import { roles } from '../style/resolve';
 import { tokens } from '../style/tokens';
@@ -13,6 +12,7 @@ import { FONT_FAMILIES, hasItalic } from '../text/fonts';
 import { baselineOffset, layoutText, LINE_HEIGHT } from '../text/layout';
 import { layoutRich, type RichLayout } from '../text/richLayout';
 import { initials, TextLines } from './special';
+import { stripeHue } from './cardFields';
 import { Icon } from './wireframe';
 
 export const CARD_PAD = 14;
@@ -29,7 +29,20 @@ export interface CardGeometry {
   bodyY: number;
   body: RichLayout;
   footerY: number | null;
+  /** Footer items (card-local boxes), also the on-canvas click targets. */
+  footer: { flag?: Box; due?: Box; progress?: Box; avatar?: Box };
 }
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const AVATAR_R = 12;
+const FLAG = 14;
+const DATE_FONT = { font: 'inter', size: 12, weight: 400 } as const;
 
 /** dd.mm.yyyy from an ISO date (left untouched if not ISO). */
 export function formatDate(iso: string | undefined): string {
@@ -38,12 +51,12 @@ export function formatDate(iso: string | undefined): string {
 }
 
 export function hasFooter(el: ShapeElement): boolean {
-  return !!el.due || !!el.assignee || checklistProgress(el.body).total > 0;
+  return !!el.due || !!el.assignee || !!el.priority || checklistProgress(el.body).total > 0;
 }
 
 export function cardLayout(el: ShapeElement, theme: ThemeName = 'light'): CardGeometry {
   const inner = el.w - 2 * CARD_PAD;
-  let y = (el.stripe ? STRIPE : 0) + CARD_PAD;
+  let y = (stripeHue(el) ? STRIPE : 0) + CARD_PAD;
   const labels: CardGeometry['labels'] = [];
   if (el.labels?.length) {
     let x = CARD_PAD;
@@ -63,12 +76,29 @@ export function cardLayout(el: ShapeElement, theme: ThemeName = 'light'): CardGe
   const bodyY = y + (el.text && body.lines.length ? 6 : 0);
   y = bodyY + body.height;
   let footerY: number | null = null;
+  const footer: CardGeometry['footer'] = {};
   if (hasFooter(el)) {
     y += 12;
     footerY = y;
+    let x = CARD_PAD;
+    if (el.priority) {
+      footer.flag = { x: x - 2, y: footerY + 2, w: FLAG + 4, h: 20 };
+      x += FLAG + 8;
+    }
+    if (el.due) {
+      const w = 20 + layoutText(formatDate(el.due), DATE_FONT, 1000).width;
+      footer.due = { x: x - 2, y: footerY + 2, w: w + 4, h: 20 };
+      x += w + 14;
+    }
+    const prog = checklistProgress(el.body);
+    if (prog.total) {
+      const tw = layoutText(`${prog.done}/${prog.total}`, { font: 'inter', size: 12, weight: 500 }, 1000).width;
+      footer.progress = { x: x - 4, y: footerY + 2, w: tw + 30, h: 20 };
+    }
+    if (el.assignee) footer.avatar = { x: el.w - CARD_PAD - 2 * AVATAR_R, y: footerY, w: 2 * AVATAR_R, h: 2 * AVATAR_R };
     y += FOOTER_H;
   }
-  return { height: Math.ceil(Math.max(y + CARD_PAD, 48)), labels, titleY, titleLines: titleLayout.lines.length, bodyY, body, footerY };
+  return { height: Math.ceil(Math.max(y + CARD_PAD, 48)), labels, titleY, titleLines: titleLayout.lines.length, bodyY, body, footerY, footer };
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -82,6 +112,7 @@ export function renderCard(el: ShapeElement, theme: ThemeName, hideText?: boolea
   const text = light ? '#262B35' : '#E6E9EF';
   const muted = light ? '#6B7280' : '#9AA3B2';
   const accent = roles(el.style.color, theme).stroke;
+  const strip = stripeHue(el);
   const font = FONT_FAMILIES[el.style.font].css;
   const size = el.style.fontSize;
   const spec = { font: el.style.font, size, weight: 400 as const };
@@ -89,7 +120,7 @@ export function renderCard(el: ShapeElement, theme: ThemeName, hideText?: boolea
   const out: ReactNode[] = [];
   out.push(<rect key="sh" x={0} y={2} width={r2(w)} height={r2(h)} rx={8} fill="#000000" fillOpacity={light ? 0.06 : 0.25} />);
   out.push(<rect key="bg" x={0} y={0} width={r2(w)} height={r2(h)} rx={8} fill={surface} stroke={border} strokeWidth={1} />);
-  if (el.stripe) out.push(<path key="st" d={`M0 8 A8 8 0 0 1 8 0 H${r2(w - 8)} A8 8 0 0 1 ${r2(w)} 8 V${STRIPE} H0 Z`} fill={accent} />);
+  if (strip) out.push(<path key="st" d={`M0 8 A8 8 0 0 1 8 0 H${r2(w - 8)} A8 8 0 0 1 ${r2(w)} 8 V${STRIPE} H0 Z`} fill={roles(strip, theme).stroke} />);
   g.labels.forEach((l, i) => {
     const pr = roles(l.color, theme);
     out.push(<rect key={`l${i}`} x={r2(l.x)} y={r2(l.y)} width={r2(l.w)} height={LABEL_H} rx={LABEL_H / 2} fill={pr.fill} />);
@@ -131,32 +162,41 @@ export function renderCard(el: ShapeElement, theme: ThemeName, hideText?: boolea
         out.push(<line key={`s${li}`} x1={r2(CARD_PAD + a.x)} x2={r2(CARD_PAD + b.x + b.width)} y1={r2(by - size * 0.32)} y2={r2(by - size * 0.32)} stroke={muted} strokeWidth={1} />);
       }
     });
-  if (g.footerY !== null) {
-    const fy = g.footerY;
-    let x = CARD_PAD;
-    if (el.due) {
-      out.push(<Icon key="cal" name="calendar" x={x} y={fy + 4} size={15} color={muted} />);
-      out.push(<TextLines key="due" text={formatDate(el.due)} x={x + 20} y={fy + 4} w={90} font="inter" size={12} weight={400} color={muted} maxLines={1} />);
-      x += 20 + layoutText(formatDate(el.due), { font: 'inter', size: 12, weight: 400 }, 1000).width + 14;
-    }
-    if (prog.total) {
-      const complete = prog.done === prog.total;
-      const bg = complete ? PALETTE[theme].green.fill : 'none';
-      const col = complete ? PALETTE[theme].green.text : muted;
-      const label = `${prog.done}/${prog.total}`;
-      const tw = layoutText(label, { font: 'inter', size: 12, weight: 500 }, 1000).width;
-      out.push(<rect key="pb" x={r2(x - 4)} y={fy + 2} width={r2(tw + 30)} height={20} rx={6} fill={bg} />);
-      out.push(<Icon key="pi" name="check" x={x} y={fy + 5} size={14} color={col} />);
-      out.push(<TextLines key="pt" text={label} x={x + 18} y={fy + 4} w={tw + 4} font="inter" size={12} weight={500} color={col} maxLines={1} />);
-    }
-    if (el.assignee) {
-      const r = 12;
-      const cx = w - CARD_PAD - r;
-      out.push(<circle key="av" cx={r2(cx)} cy={fy + r} r={r} fill={mix(accent, surface, 0.25)} />);
-      out.push(<TextLines key="avt" text={initials(el.assignee)} x={cx - r} y={fy + r - 7.5} w={2 * r} font="inter" size={10.5} weight={700} color={light ? '#FFFFFF' : '#0B1220'} align="center" maxLines={1} />);
-    }
+  const f = g.footer;
+  if (f.flag && el.priority) out.push(<FlagIcon key="fl" x={f.flag.x + 2} y={f.flag.y + 3} size={FLAG} color={roles(strip ?? 'red', theme).stroke} />);
+  if (f.due && el.due) {
+    out.push(<Icon key="cal" name="calendar" x={f.due.x + 2} y={f.due.y + 2} size={15} color={muted} />);
+    out.push(<TextLines key="due" text={formatDate(el.due)} x={f.due.x + 22} y={f.due.y + 2} w={90} font="inter" size={12} weight={400} color={muted} maxLines={1} />);
+  }
+  if (f.progress) {
+    const complete = prog.done === prog.total;
+    const bg = complete ? PALETTE[theme].green.fill : 'none';
+    const col = complete ? PALETTE[theme].green.text : muted;
+    const label = `${prog.done}/${prog.total}`;
+    const x = f.progress.x + 4;
+    out.push(<rect key="pb" x={r2(f.progress.x)} y={f.progress.y} width={r2(f.progress.w)} height={20} rx={6} fill={bg} />);
+    out.push(<Icon key="pi" name="check" x={x} y={f.progress.y + 3} size={14} color={col} />);
+    out.push(<TextLines key="pt" text={label} x={x + 18} y={f.progress.y + 2} w={f.progress.w - 26} font="inter" size={12} weight={500} color={col} maxLines={1} />);
+  }
+  if (f.avatar && el.assignee) {
+    // People stay neutral grey: colour on a card means priority or the user's own choice.
+    const cx = f.avatar.x + AVATAR_R;
+    const cy = f.avatar.y + AVATAR_R;
+    out.push(<circle key="av" cx={r2(cx)} cy={r2(cy)} r={AVATAR_R} fill={roles('gray', theme).stroke} />);
+    out.push(<TextLines key="avt" text={initials(el.assignee)} x={cx - AVATAR_R} y={cy - 7.5} w={2 * AVATAR_R} font="inter" size={10.5} weight={700} color={light ? '#FFFFFF' : '#0B1220'} align="center" maxLines={1} />);
   }
   return <>{out}</>;
+}
+
+/** Lucide "flag", filled lightly so it reads at 14 px. */
+function FlagIcon({ x, y, size, color }: { x: number; y: number; size: number; color: string }) {
+  const s = size / 24;
+  return (
+    <g transform={`translate(${r2(x)} ${r2(y)}) scale(${r2(s)})`}>
+      <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" fill={color} fillOpacity={0.25} stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <path d="M4 22V15" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    </g>
+  );
 }
 
 function checkedItems(body: RichDoc | undefined): Set<string> {

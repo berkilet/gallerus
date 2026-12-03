@@ -21,6 +21,8 @@ import { useInteraction } from './interaction';
 import { TextEditor } from './TextEditor';
 import { useTool } from './tools';
 import { TransformHandles } from './TransformHandles';
+import { CardFields } from './CardFields';
+import { WfDateField } from './WfDateField';
 import { useConnectorDrag } from './useConnectorDrag';
 
 /** Local (unrotated) anchor positions for the hover dots. */
@@ -60,7 +62,7 @@ function ConnectionDots({ el, highlight }: { el: BoxElement; highlight: Side | n
 }
 
 /** "+" buttons on the four sides of a selected shape: click = connected copy, drag = choose where. shortcut: plus-buttons */
-function QuickAddButtons({ el }: { el: BoxElement }) {
+function QuickAddButtons({ el, sides = SIDES }: { el: BoxElement; sides?: readonly Side[] }) {
   const store = useDocStore();
   const rf = useReactFlow();
   const state = useRef<{ side: Side; x: number; y: number; moved: boolean } | null>(null);
@@ -103,7 +105,7 @@ function QuickAddButtons({ el }: { el: BoxElement }) {
 
   return (
     <div className="quick-add nodrag nopan">
-      {SIDES.map((side) => {
+      {sides.map((side) => {
         const a = localAnchor(el, side);
         const o = PLUS_OFFSET[side];
         return (
@@ -124,6 +126,9 @@ function QuickAddButtons({ el }: { el: BoxElement }) {
     </div>
   );
 }
+
+/** A card's bottom edge holds its "add field" row instead of a "+". */
+const CARD_SIDES: readonly Side[] = ['top', 'right', 'left'];
 
 const NO_QUICK_ADD = new Set(['participant', 'actor', 'activation', 'fragment', 'table', 'wf']);
 
@@ -197,11 +202,11 @@ function AddCardButton({ col }: { col: ShapeElement }) {
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         e.stopPropagation();
-        const card = createShape('card', col.x + col.w / 2, col.y + col.h + 1000, { text: '', parentId: col.id });
+        const card = createShape('card', col.x + col.w / 2, col.y + col.h + 1000, { parentId: col.id });
         store.beginGesture('Kart ekle');
         addElements(store, [card], 'Kart ekle');
         store.endGesture();
-        setEditIntent({ type: 'end' });
+        setEditIntent({ type: 'selectAll' });
         store.setSelection([card.id]);
         store.setEditing(card.id);
         useInteraction.getState().markFresh([card.id]);
@@ -250,11 +255,13 @@ export const ElementNode = memo(function ElementNode({ id, selected }: NodeProps
       </svg>
       {container && <ContainerGrips el={el} />}
       {isCard && !editing && tool === 'select' && <CardChecks el={el} />}
+      {isCard && el.type === 'shape' && !editing && tool === 'select' && !el.locked && <CardFields el={el} selected={!!selected} single={single} />}
       {el.type === 'shape' && el.shape === 'column' && tool === 'select' && <AddCardButton col={el} />}
+      {el.type === 'shape' && el.shape === 'wf' && el.component === 'datepicker' && selected && single && interactive && <WfDateField el={el} />}
       {editing && !isCard && <TextEditor el={el} color={resolveColors(el, theme).text} />}
       {interactive && !container && (!selected || connecting) && <ConnectionDots el={el} highlight={target?.side} />}
       {selected && single && interactive && !connecting && <TransformHandles el={el} />}
-      {selected && single && interactive && !connecting && el.type === 'shape' && !container && !inColumn /* kanban: "Kart ekle" instead */ && !NO_QUICK_ADD.has(el.shape) && <QuickAddButtons el={el} />}
+      {selected && single && interactive && !connecting && el.type === 'shape' && !container && !inColumn /* kanban: "Kart ekle" instead */ && !NO_QUICK_ADD.has(el.shape) && <QuickAddButtons el={el} sides={isCard ? CARD_SIDES : SIDES} />}
     </div>
   );
 });

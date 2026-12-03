@@ -15,7 +15,7 @@
       "x": 0,
       "y": 0,
       "w": 296,
-      "h": 435,
+      "h": 405,
       "rotation": 0,
       "z": 1,
       "parentId": null,
@@ -142,9 +142,9 @@
           "color": "blue"
         }
       ],
-      "due": "2027-01-18",
+      "due": "1990-06-10",
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -175,7 +175,7 @@
       "labels": [],
       "assignee": "Deniz Şahin",
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -194,7 +194,7 @@
       "x": 12,
       "y": 268,
       "w": 272,
-      "h": 119,
+      "h": 89,
       "rotation": 0,
       "z": 7,
       "parentId": "kanban-1",
@@ -203,16 +203,11 @@
       "text": "Bilirkişi raporuna itiraz",
       "autoGrow": true,
       "body": [],
-      "labels": [
-        {
-          "text": "Acil",
-          "color": "red"
-        }
-      ],
-      "due": "2027-01-14",
-      "stripe": true,
+      "labels": [],
+      "due": "1990-06-06",
+      "stripe": false,
       "style": {
-        "color": "red",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -222,7 +217,8 @@
         "align": "left",
         "valign": "top",
         "textColor": null
-      }
+      },
+      "priority": "high"
     },
     {
       "id": "kanban-8",
@@ -278,7 +274,7 @@
       ],
       "assignee": "Can Öztürk",
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -318,7 +314,7 @@
       "labels": [],
       "assignee": "Ayşe Yılmaz",
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -352,10 +348,10 @@
           "color": "teal"
         }
       ],
-      "due": "2027-01-21",
+      "due": "1990-06-13",
       "assignee": "Murat Demir",
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -407,7 +403,7 @@
       ],
       "labels": [],
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,
@@ -442,7 +438,7 @@
         }
       ],
       "style": {
-        "color": "blue",
+        "color": "gray",
         "fill": "tint",
         "stroke": "solid",
         "strokeWidth": 1.5,

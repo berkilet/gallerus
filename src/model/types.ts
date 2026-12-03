@@ -76,6 +76,8 @@ export interface ChartData {
   showValues?: boolean;
 }
 
+export type Priority = 'low' | 'medium' | 'high';
+
 export interface CardLabel {
   text: string;
   color: import('../style/palette').Hue;
@@ -189,8 +191,10 @@ export interface ShapeElement extends BaseElement {
   /** ISO date (YYYY-MM-DD). */
   due?: string;
   assignee?: string;
-  /** Colored strip on top of a card (uses style.color). */
+  /** Colored strip on top of a card (uses style.color; a priority overrides both). */
   stripe?: boolean;
+  /** Card priority; absent = none. Turns the strip on in the priority's colour. */
+  priority?: Priority;
   /** Data chart (shape 'chart'). */
   chart?: ChartData;
   /** Icon name from the bundled set (shape 'icon'), kebab-case as in Lucide. */
